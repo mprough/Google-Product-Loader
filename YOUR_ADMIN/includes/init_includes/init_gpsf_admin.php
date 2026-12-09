@@ -4,14 +4,14 @@
 // Copyright 2023-2026, https://vinosdefrutastropicales.com
 // Modifications Copyright 2026 PRO-Webs, Inc. (Melanie Prough), https://PRO-Webs.net
 //
-// Last updated: Reimagined Release v1.0.17
+// Last updated: Reimagined Release v1.0.18
 //
 if (!defined('IS_ADMIN_FLAG')) {
     die('Illegal Access');
 }
 
 define('GPSF_CURRENT_VERSION', '1.0.5');
-define('RHS_GPSF_CURRENT_VERSION', '1.0.17');
+define('RHS_GPSF_CURRENT_VERSION', '1.0.18');
 
 // -----
 // Nothing to do if an admin is not currently logged-in or if the plugin's currently installed
@@ -688,6 +688,13 @@ switch (true) {
                     sort_order = 724,
                     set_function = 'gpsf_product_field_install_control('
               WHERE configuration_key = 'GPSF_PRODUCT_FIELD_VIDEO_LINK'
+              LIMIT 1"
+        );
+    case version_compare($installedReimaginedVersion, '1.0.18', '<'):
+        $db->Execute(
+            "UPDATE " . TABLE_CONFIGURATION . "
+                SET set_function = 'gpsf_cfg_default_product_type('
+              WHERE configuration_key = 'GPSF_DEFAULT_PRODUCT_TYPE'
               LIMIT 1"
         );
     default:                                                    //-Fall through from above processing ...
