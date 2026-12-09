@@ -1,6 +1,6 @@
 # Configuration settings reference
 
-This reference covers every setting shown under **Configuration > Google Product Feeder** in Reimagined Release v1.0.17.
+This reference covers every setting shown under **Configuration > Google Product Feeder** in Reimagined Release v1.0.18.
 
 The installation defaults and keys come from `YOUR_ADMIN/includes/init_includes/init_gpsf_admin.php`. Existing store values are preserved on upgrade. The version rows are read only; optional product field controls describe columns rather than containing product values.
 

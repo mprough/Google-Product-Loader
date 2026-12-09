@@ -1463,16 +1463,19 @@ protected function getCategoryInfo($master_categories_id): array
         // determine the default value to be used.
         //
         if (strpos($this->identifiersList, '{product_type}') === false) {
-            if (GPSF_PRODUCT_TYPE === 'default' && GPSF_DEFAULT_PRODUCT_TYPE !== '') {
-                $product_type = htmlentities(GPSF_DEFAULT_PRODUCT_TYPE);
+            $product_type = '';
+            if (GPSF_PRODUCT_TYPE === 'default') {
+                $default_product_type = gpsf_decode_product_type(GPSF_DEFAULT_PRODUCT_TYPE);
+                $default_product_type = trim(gpsf_decode_product_type($this->sanitizeXml($default_product_type)));
+                if ($default_product_type !== '') {
+                    $this->xmlWriter->writeElement('g:product_type', $this->substr($default_product_type, 0, 750));
+                }
             } elseif (GPSF_PRODUCT_TYPE === 'top') {
                 $product_type = $categories_list[0];
             } elseif (GPSF_PRODUCT_TYPE === 'bottom') {
                 $product_type = end($categories_list); // sets last category in array as bottom-level
             } elseif (GPSF_PRODUCT_TYPE === 'full') {
                 $product_type = implode(' > ', $categories_list);
-            } else {
-                $product_type = '';
             }
             if (!empty($product_type)) {
                 $this->xmlWriter->startElement('g:product_type');

@@ -24,12 +24,72 @@ rewind($feedStream);
 $feedOutput = stream_get_contents($feedStream);
 fclose($feedStream);
 
+define('DIR_FS_CATALOG', $root . '/');
+define('CHARSET', 'UTF-8');
+define('GPSF_PRODUCT_TYPE', 'default');
+define('GPSF_DEFAULT_PRODUCT_TYPE', 'Toys &amp;amp; Games &amp;gt; Toys &gt; Québec');
+define('GPSF_XML_SANITIZATION', 'false');
+define('GPSF_INCLUDE_ADDITIONAL_IMAGES', 'false');
+define('GPSF_EXPIRATION_DAYS', '0');
+require_once $root . '/YOUR_ADMIN/includes/functions/extra_functions/gpsf_admin_functions.php';
+
+class gpsfProductTypeTestGenerator extends gpsfFeedGenerator
+{
+    public function __construct($writer)
+    {
+        $this->xmlWriter = $writer;
+        $this->identifiersList = '{brand}{link}{condition}{google_product_category}';
+        $this->defaultGoogleProductCategory = false;
+    }
+
+    protected function getCategoryInfo($master_categories_id): array
+    {
+        return [['Catalog category'], [1]];
+    }
+
+    public function writeProduct(): void
+    {
+        $this->xmlWriter->startElement('item');
+        $this->addUniversalAttributes(
+            ['master_categories_id' => 1, 'products_model' => 'test-model'],
+            'Test description',
+            'https://example.com/image.png'
+        );
+        $this->xmlWriter->endElement();
+    }
+}
+
+$expectedProductType = 'Toys & Games > Toys > Québec';
+$adminField = gpsf_cfg_default_product_type(GPSF_DEFAULT_PRODUCT_TYPE, 'cfg_58');
+$adminPlainField = gpsf_cfg_default_product_type($expectedProductType, 'cfg_58');
+$xmlWriter = new XMLWriter();
+$xmlWriter->openMemory();
+$xmlWriter->startElement('feed');
+$xmlWriter->writeAttribute('xmlns:g', 'http://base.google.com/ns/1.0');
+(new gpsfProductTypeTestGenerator($xmlWriter))->writeProduct();
+$xmlWriter->endElement();
+$productTypeXml = simplexml_load_string($xmlWriter->outputMemory());
+
+$textWriter = new gpsfTextWriter();
+(new gpsfProductTypeTestGenerator($textWriter))->writeProduct();
+$feedStream = fopen('php://temp', 'w+');
+$textWriter->export($feedStream);
+rewind($feedStream);
+$headers = fgetcsv($feedStream, 0, "\t", '"', '');
+$values = fgetcsv($feedStream, 0, "\t", '"', '');
+fclose($feedStream);
+$productTypeTxt = array_combine($headers, $values);
+
 $checks = [
     'included categories use category assignments' => str_contains($generator, 'gpsf_pc_include.categories_id IN'),
     'excluded categories use category assignments' => str_contains($generator, 'gpsf_pc_exclude.categories_id IN'),
     'master category is no longer the category filter' => !str_contains($generator, 'p.master_categories_id IN ('),
     'query exclusions are diagnosed' => str_contains($generator, 'Initial query exclusion - '),
-    'release version is 1.0.17' => str_contains($installer, "RHS_GPSF_CURRENT_VERSION', '1.0.17"),
+    'release version is 1.0.18' => str_contains($installer, "RHS_GPSF_CURRENT_VERSION', '1.0.18"),
+    'admin displays legacy and plain product types with one layer of HTML escaping' => $adminField === $adminPlainField
+        && str_contains($adminField, 'name="cfg_58" value="Toys &amp; Games &gt; Toys &gt; Québec"'),
+    'XML product type parses as plain text' => (string)$productTypeXml->item->children('g', true)->product_type === $expectedProductType,
+    'TXT product type exports as plain text' => $productTypeTxt['product_type'] === $expectedProductType,
     'country column is installed during upgrade' => str_contains($installer, "ADD COLUMN `products_country_of_origin` INT UNSIGNED NOT NULL DEFAULT 0"),
     'admin menus use the short label' => substr_count($menuLanguage, "'Google Product Feeder'") === 2,
     'country of origin exports as product detail' => str_contains($generator, "startElement('g:product_detail')"),

@@ -15,6 +15,17 @@
  * @license http://www.zen-cart.com/license/2_0.txt GNU Public License V2.0
  * @version $Id: google_product_search_functions.php 5 2011-11-17 11:19:31Z numinix $
  */
+require_once DIR_FS_CATALOG . 'includes/functions/extra_functions/gpsf_product_type.php';
+
+function gpsf_cfg_default_product_type($value, $key = ''): string
+{
+    // Zen Cart 2.2.2+ passes the complete input name. Older versions pass a numeric ID.
+    $name = $key === '' ? 'configuration_value' : (ctype_digit((string)$key) ? "configuration[$key]" : $key);
+    return '<input type="text" name="' . htmlspecialchars($name, ENT_QUOTES, CHARSET)
+        . '" value="' . htmlspecialchars(gpsf_decode_product_type($value), ENT_QUOTES | ENT_SUBSTITUTE, CHARSET)
+        . '" class="form-control">';
+}
+
 function gpsf_cfg_pull_down_currencies($currencies_id, $key = ''): string
 {
     global $db;
