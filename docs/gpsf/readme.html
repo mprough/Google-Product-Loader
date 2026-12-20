@@ -126,6 +126,9 @@ img {
         <li><code>Configuration :: Google Product Feeder</code></li>
         <li><code>Tools :: Google Product Feeder</code></li>
     </ol>
+    <h3>Running cron jobs behind Cloudflare</h3>
+    <p>Find the <strong>Cron URL</strong> under <strong>Tools &gt; Google Product Feeder</strong>. If the feed works in a browser but fails on the server, look for <code>cf-mitigated: challenge</code> in the HTTP response. A 403 alone does not identify the cause.</p>
+    <p>See <a href="https://github.com/mprough/Google-Product-Loader/blob/main/README.md#running-cron-jobs-behind-cloudflare" target="_blank" rel="noopener noreferrer">Running cron jobs behind Cloudflare</a> to test the origin IP with HTTPS, update the cPanel command and verify the next scheduled run.</p>
     <h3>Cron Jobs: Upgrading to v1.0.1</h3>
     <p>v1.0.1 of <em>GPSF</em> changes the way that a site identifies the language to be used for a generated feed. In v1.0.0, the <code>language_id</code> parameter indicated the language <code>id</code> to be used, e.g. <code>language_id=1</code> might refer to the English language.  For v1.0.1, this was changed to use the more Zen-Cart standard <code>language</code> parameter, e.g. <code>language=en</code> for English.</p>
     <p><em>Especially</em> if you have a multi-language site and generated feeds via cron jobs for each of the site's languages, <b><i>be sure to</i></b> update your site's cron-tab to reflect this change!  Otherwise, the language used for a given language's feed will most likely not be as expected. The v1.0.1 feed-generation tool will log a PHP Warning if it finds that a <code>language_id</code> parameter is specified.</p>

@@ -15,6 +15,8 @@ To maintain this list for a new release, compare the initial configuration inser
 | Enable feed generation | `GPSF_ENABLED` | `false`; true or false | Set to `true` to permit feed generation through the admin launcher or secured generator URL. When false, generation stops before creating a feed file. |
 | Security key | `GPSF_ACCESS_KEY` | Blank | Required secret used in admin and cron generator URLs. Use a long random value containing at least 32 letters and numbers. Keep it private and replace it if exposed. |
 
+If the Cron URL works in a browser but the scheduled feed stays out of date, see [Running cron jobs behind Cloudflare](../README.md#running-cron-jobs-behind-cloudflare) for the server test, cPanel command and log checks.
+
 ## 2. Server resources and large stores
 
 | Setting | Configuration key | Default or choices | Instructions |

@@ -125,13 +125,69 @@ Uninstalling the feeder also leaves optional and custom products-table columns a
 
 ## Generating a feed
 
-Use **Tools > Google Product Feeder** to generate a feed interactively. Scheduled generation can call the catalog feed endpoint with the configured key and other supported parameters. A typical command is:
+Open **Tools > Google Product Feeder** to run a feed manually or find **Cron URL**. For a scheduled run, use the quoted HTTPS URL from the command shown for your language. A standard cPanel command looks like this.
 
 ```sh
-wget -q -O /dev/null "https://example.com/index.php?main_page=google_product_feed&feed=yes&key=YOUR_KEY&language=en"
+/usr/bin/wget -q -O /dev/null 'https://www.example.com/gpsf_main_controller.php?key=YOUR_KEY'
 ```
 
-Replace the domain, key, and language with the store's values. Protect the feed key as a credential and use HTTPS.
+Use the store's actual hostname, catalog path and **Security Key**. Keep the single quotes around the entire URL so the shell passes parameters such as `&language=en` to the feeder. The examples below include the optional product feed parameter `feed=fy_un_tp`. Keep your existing parameters if your URL already works in a browser. Keep the key private and redact it from support requests and screenshots.
+
+### Running cron jobs behind Cloudflare
+
+**The feed works in a browser, but the scheduled feed stays out of date.** A browser can pass a Cloudflare challenge that `wget` or `curl` cannot. Check the response from the hosting account before changing your schedule or firewall rules.
+
+#### 1. Confirm the challenge
+
+Run this in **cPanel > Terminal** as the store owner. Replace the example URL with your Cron URL. This is a real feed request, so wait for any active run to finish first.
+
+```sh
+/usr/bin/curl -sS -D - -o /dev/null 'https://www.example.com/gpsf_main_controller.php?feed=fy_un_tp&key=YOUR_KEY' | grep -Ei '^(HTTP/|cf-mitigated:|cf-ray:)'
+```
+
+- **`403 Forbidden` with `cf-mitigated: challenge`** confirms a [Cloudflare challenge](https://developers.cloudflare.com/cloudflare-challenges/challenge-types/challenge-pages/detect-response/). Keep the `cf-ray` value if you need to look up the request in Cloudflare Security Events.
+- **`403` alone** can have other causes. Check the server logs and Cloudflare events for that request.
+- **`200 OK`** only confirms an HTTP response. Check the feed file's modification time and the generator output. If the feed updates manually, check the saved cron command, schedule and server time zone.
+
+#### 2. Find the store's origin IP
+
+For a cron job running on the store's own server, [curl --resolve](https://everything.curl.dev/usingcurl/connections/name.html) can send this one request directly to the web server. The URL hostname still selects the store and curl still verifies its HTTPS certificate. Public DNS and Cloudflare protection for visitors stay unchanged.
+
+Ask your host for the IP assigned to the store's HTTPS site. With root access on a cPanel server, you can also run this command using the domain listed in WHM.
+
+```sh
+/usr/local/cpanel/bin/whmapi1 domainuserdata domain=example.com | grep 'ip:'
+```
+
+Use the assigned `ip` value in place of `192.0.2.10` below. Public DNS for a proxied domain returns Cloudflare addresses. Guessing `127.0.0.1` can reach a different site and cause a certificate mismatch.
+
+#### 3. Test the direct connection
+
+In **cPanel > Terminal**, replace `www.example.com` in both places with the exact hostname in the Cron URL. Keep any store subdirectory in the URL.
+
+```sh
+/usr/bin/curl -fsS --resolve www.example.com:443:192.0.2.10 'https://www.example.com/gpsf_main_controller.php?feed=fy_un_tp&key=YOUR_KEY' | sed -n '1,12p'
+```
+
+If you are testing from a root terminal instead, run the same test as the store owner. Replace `CPANEL_USER` with the account username. Use this form only for the manual test.
+
+```sh
+runuser -u CPANEL_USER -- /usr/bin/curl -fsS --resolve www.example.com:443:192.0.2.10 'https://www.example.com/gpsf_main_controller.php?feed=fy_un_tp&key=YOUR_KEY' | sed -n '1,12p'
+```
+
+Look for **Product Feed Complete**, check the product counts and confirm that the output file was updated. If curl reports error 60, verify the IP, hostname and certificate with your host. Keep certificate verification enabled. If the origin only accepts Cloudflare traffic, ask your host about a local HTTPS route before changing the job.
+
+#### 4. Save and verify the cPanel job
+
+After the test succeeds, edit the existing entry under **cPanel > Cron Jobs**. Keep the schedule and replace only the **Command** field with one line.
+
+```sh
+umask 077 && /usr/bin/curl -fsS --resolve www.example.com:443:192.0.2.10 'https://www.example.com/gpsf_main_controller.php?feed=fy_un_tp&key=YOUR_KEY' > "$HOME/gpsf-last-run.log" 2>&1
+```
+
+The job replaces `gpsf-last-run.log` in the account's home directory on each run. Use a separate log name for each feed or language. After the next scheduled run, check the log for **Product Feed Complete** and confirm the feed timestamp advanced. If the log is missing or unchanged, check the schedule, account permissions and cron service with your host.
+
+**After a server move or IP change**, verify the origin IP, update `--resolve` in each affected job and repeat the terminal test. Leave the public feed URL in Merchant Center unchanged.
 
 ### Feed heartbeat and large stores
 
