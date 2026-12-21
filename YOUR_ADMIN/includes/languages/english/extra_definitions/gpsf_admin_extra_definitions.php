@@ -4,11 +4,11 @@
 // Copyright 2023-2026, https://vinosdefrutastropicales.com
 // Modifications Copyright 2026 PRO-Webs, Inc. (Melanie Prough), https://PRO-Webs.net
 //
-// Last updated: Reimagined Release v1.0.17
+// Last updated: PRO-Webs Merchant Feed Builder v1.0.19
 //
 if (!defined('BOX_GPSF')) {
-    define('BOX_GPSF', 'Google Product Feeder');
+    define('BOX_GPSF', 'PRO-Webs Merchant Feed Builder');
 }
 if (!defined('BOX_CONFIGURATION_GPSF')) {
-    define('BOX_CONFIGURATION_GPSF', 'Google Product Feeder');
+    define('BOX_CONFIGURATION_GPSF', 'PRO-Webs Merchant Feed Builder');
 }

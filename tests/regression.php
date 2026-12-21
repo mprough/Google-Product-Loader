@@ -80,18 +80,24 @@ $values = fgetcsv($feedStream, 0, "\t", '"', '');
 fclose($feedStream);
 $productTypeTxt = array_combine($headers, $values);
 
+preg_match('/name="([^"]+)" value="([^"]*)"/', $adminField, $fieldParts);
+parse_str(http_build_query([$fieldParts[1] => html_entity_decode($fieldParts[2], ENT_QUOTES, CHARSET)]), $posted);
 $checks = [
+    'Save All receives the expected value' => ($posted['configuration']['cfg_58'] ?? null) === $expectedProductType,
+    'legacy single edit' => str_contains(gpsf_cfg_default_product_type('test'), 'name="configuration_value"'),
+    'numeric field ID' => str_contains(gpsf_cfg_default_product_type('test', 58), 'name="configuration[58]"'),
+    'already wrapped field' => gpsf_cfg_default_product_type($expectedProductType, 'configuration[cfg_58]') === $adminField,
     'included categories use category assignments' => str_contains($generator, 'gpsf_pc_include.categories_id IN'),
     'excluded categories use category assignments' => str_contains($generator, 'gpsf_pc_exclude.categories_id IN'),
     'master category is no longer the category filter' => !str_contains($generator, 'p.master_categories_id IN ('),
     'query exclusions are diagnosed' => str_contains($generator, 'Initial query exclusion - '),
-    'release version is 1.0.18' => str_contains($installer, "RHS_GPSF_CURRENT_VERSION', '1.0.18"),
+    'release version is 1.0.19' => str_contains($installer, "RHS_GPSF_CURRENT_VERSION', '1.0.19"),
     'admin displays legacy and plain product types with one layer of HTML escaping' => $adminField === $adminPlainField
-        && str_contains($adminField, 'name="cfg_58" value="Toys &amp; Games &gt; Toys &gt; Québec"'),
+        && str_contains($adminField, 'name="configuration[cfg_58]" value="Toys &amp; Games &gt; Toys &gt; Québec"'),
     'XML product type parses as plain text' => (string)$productTypeXml->item->children('g', true)->product_type === $expectedProductType,
     'TXT product type exports as plain text' => $productTypeTxt['product_type'] === $expectedProductType,
     'country column is installed during upgrade' => str_contains($installer, "ADD COLUMN `products_country_of_origin` INT UNSIGNED NOT NULL DEFAULT 0"),
-    'admin menus use the short label' => substr_count($menuLanguage, "'Google Product Feeder'") === 2,
+    'admin menus use the short label' => substr_count($menuLanguage, "'PRO-Webs Merchant Feed Builder'") === 2,
     'country of origin exports as product detail' => str_contains($generator, "startElement('g:product_detail')"),
     'country of origin has a store default' => str_contains($installer, "'GPSF_DEFAULT_COUNTRY_OF_ORIGIN'"),
     'country of origin display defaults off' => str_contains($installer, "'GPSF_DISPLAY_COUNTRY_OF_ORIGIN', 'false'"),

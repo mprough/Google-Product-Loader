@@ -1,19 +1,19 @@
 <?php
 // -----
-// Google Product Feeder admin menu bootstrap and self-repair.
+// PRO-Webs Merchant Feed Builder admin menu bootstrap and self-repair.
 // Copyright 2026 PRO-Webs, Inc. (Melanie Prough), https://PRO-Webs.net
 //
-// Last updated: Reimagined Release v1.0.17
+// Last updated: PRO-Webs Merchant Feed Builder v1.0.19
 //
 if (!defined('IS_ADMIN_FLAG') || IS_ADMIN_FLAG !== true) {
     die('Illegal Access');
 }
 
 if (!defined('BOX_GPSF')) {
-    define('BOX_GPSF', 'Google Product Feeder');
+    define('BOX_GPSF', 'PRO-Webs Merchant Feed Builder');
 }
 if (!defined('BOX_CONFIGURATION_GPSF')) {
-    define('BOX_CONFIGURATION_GPSF', 'Google Product Feeder');
+    define('BOX_CONFIGURATION_GPSF', 'PRO-Webs Merchant Feed Builder');
 }
 if (!defined('FILENAME_GPSF_ADMIN')) {
     define('FILENAME_GPSF_ADMIN', 'gpsf_admin');

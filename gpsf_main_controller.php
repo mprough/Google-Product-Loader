@@ -4,7 +4,7 @@
 // Copyright 2023-2026, https://vinosdefrutastropicales.com
 // Modifications Copyright 2026 PRO-Webs, Inc. (Melanie Prough), https://PRO-Webs.net
 //
-// Last updated: Reimagined Release v1.0.15
+// Last updated: PRO-Webs Merchant Feed Builder v1.0.19
 //
 /**
  * Based on
@@ -20,7 +20,7 @@
 require 'includes/application_top.php';
 
 if (!defined('GPSF_ENABLED') || GPSF_ENABLED !== 'true') {
-    die('Zen Cart® Google Product Search Feeder II (Reimagined) is disabled');
+    die('PRO-Webs Merchant Feed Builder is disabled');
 }
 
 // process parameters

@@ -25,3 +25,30 @@ jobs:
         run: find . -type f -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: Run regression checks
         run: php tests/regression.php
+      - run: python3 tests/check_configuration_reference.py
+  upgrade:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        db: ['mysql:8.0', 'mariadb:10.11']
+    services:
+      database:
+        image: ${{ matrix.db }}
+        env:
+          MYSQL_ROOT_PASSWORD: fixture
+          MYSQL_DATABASE: mfb_test
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -pfixture"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql
+      - name: Install the previous release and check upgrade preservation
+        run: |
+          unzip -p dist/Google-Product-Loader-v1.0.18.zip YOUR_ADMIN/includes/init_includes/init_gpsf_admin.php > /tmp/mfb-previous.php
+          php tests/upgrade.php previous
+          php tests/upgrade.php current

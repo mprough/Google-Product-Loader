@@ -4,7 +4,7 @@
 // Copyright 2023-2026, https://vinosdefrutastropicales.com
 // Modifications Copyright 2026 PRO-Webs, Inc. (Melanie Prough), https://PRO-Webs.net
 //
-// Last updated: Reimagined Release v1.0.17
+// Last updated: Reimagined Release v1.0.19
 //
 /**
  * Based on:
@@ -19,8 +19,8 @@ require_once DIR_FS_CATALOG . 'includes/functions/extra_functions/gpsf_product_t
 
 function gpsf_cfg_default_product_type($value, $key = ''): string
 {
-    // Zen Cart 2.2.2+ passes the complete input name. Older versions pass a numeric ID.
-    $name = $key === '' ? 'configuration_value' : (ctype_digit((string)$key) ? "configuration[$key]" : $key);
+    // Save All passes cfg_ID. Single-setting editors omit the key.
+    $name = $key === '' ? 'configuration_value' : (preg_match('/^(?:cfg_)?[0-9]+$/D', (string)$key) ? "configuration[$key]" : $key);
     return '<input type="text" name="' . htmlspecialchars($name, ENT_QUOTES, CHARSET)
         . '" value="' . htmlspecialchars(gpsf_decode_product_type($value), ENT_QUOTES | ENT_SUBSTITUTE, CHARSET)
         . '" class="form-control">';

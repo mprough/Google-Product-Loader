@@ -1,8 +1,20 @@
-# Zen Cart&reg; Google Product Search Feeder II (Reimagined), Release v1.0.18
+# PRO-Webs Merchant Feed Builder for Zen Cart v1.0.19
 
-**Download the install ZIP:** [Google-Product-Loader-v1.0.18.zip](https://raw.githubusercontent.com/mprough/Google-Product-Loader/main/dist/Google-Product-Loader-v1.0.18.zip). Extract it on your computer and follow the installation instructions below.
+[Download PRO-Webs-Merchant-Feed-Builder-v1.0.19.zip](https://raw.githubusercontent.com/mprough/Google-Product-Loader/main/dist/PRO-Webs-Merchant-Feed-Builder-v1.0.19.zip)
 
-Zen Cart® Google Product Search Feeder II (Reimagined) generates Google Merchant Center product feeds from a Zen Cart catalog. This independent fork is based on Google Product Search Feeder II v1.0.5 and updates it for current Zen Cart releases. Reimagined Release v1.0.18 is compatible with Zen Cart 2.2.2 and PHP 8.5 while retaining support for Zen Cart 1.5.6b and later and PHP 7.0 and later.
+Build Google Merchant Center XML and TXT feeds from your Zen Cart catalog. This is the in-place successor to Google Product Search Feeder II (Reimagined), previously distributed as Google Product Loader. It retains the original feeder's credits and GPL license.
+
+## Upgrading an existing store
+
+Do not uninstall the old feeder or run uninstall.sql. Back up your store, then follow the installation steps below. Your existing configuration, access key, product fields, feed directory, file names, cron jobs and Merchant Center fetch URLs stay in place. The admin menus change to PRO-Webs Merchant Feed Builder. Existing calls to gpsf_main_controller.php continue to work.
+
+## Find a setting
+
+Open **Configuration > PRO-Webs Merchant Feed Builder**. Start with Essentials, choose a topic or search all settings by name or configuration key. Select Help beside a setting for guidance on Save All pages. Switching topics keeps pending edits. Use the native Save All button before leaving. On older stores, use the normal single-setting editor. Without JavaScript, the original Zen Cart controls remain available.
+
+## Compatibility
+
+Includes Zen Cart 2.1.1 and 2.2.3. Legacy Zen Cart 1.5.6b and later installation paths are retained. Use PHP 8.0 through 8.5 as supported by your Zen Cart release. The existing installer uses PHP 8 syntax.
 
 ## Features
 
@@ -22,11 +34,11 @@ Zen Cart® Google Product Search Feeder II (Reimagined) generates Google Merchan
 
 1. **Back up the complete store database and files before installing or upgrading.** Verify that the backup can be restored.
 2. Rename the package's `YOUR_ADMIN` directory to match the store's admin directory.
-3. Upload the package files while preserving their directory structure. Make sure both the catalog-side generator files and admin files are updated.
+3. Upload the renamed admin folder, includes, feed and gpsf_main_controller.php to the store root. Keep docs, extras, README and LICENSE off the web server. Make sure both the catalog-side generator files and admin files are updated.
 4. Sign out of Zen Cart admin, then sign back in. The feeder's non-destructive database upgrade runs during admin initialization.
-5. Open **Configuration > Google Product Feeder** and confirm that the installed Reimagined Release is `1.0.18`.
+5. Open **Configuration > PRO-Webs Merchant Feed Builder** and confirm that the installed Merchant Feed Builder version is `1.0.19`.
 
-The database retains the original `Google Product Search Feeder II` configuration-group identity for upgrade and rollback compatibility. The admin menus use the shorter `Google Product Feeder` label.
+The database retains the original `Google Product Search Feeder II` configuration-group identity for upgrade and rollback compatibility. The admin menus use the `PRO-Webs Merchant Feed Builder` label.
 
 When upgrading, do not copy only the admin files. Feed generation runs from catalog-side files such as `includes/classes/gpsfFeedGenerator.php`, so an incomplete upload can show the new version in admin while continuing to generate an older feed.
 
@@ -34,8 +46,8 @@ The country-of-origin and video-link product columns are created automatically d
 
 ## Admin locations
 
-- **Configuration > Google Product Feeder**: feeder settings and optional-field installation
-- **Tools > Google Product Feeder**: generate, inspect, and manage feeds
+- **Configuration > PRO-Webs Merchant Feed Builder**: feeder settings and optional-field installation
+- **Tools > PRO-Webs Merchant Feed Builder**: generate, inspect, and manage feeds
 - **Catalog > Categories/Products**: edit installed per-product Google fields
 
 For a complete table of every option, default, configuration key, and instruction, see the [Configuration settings reference](docs/configuration-settings.md).
@@ -84,7 +96,7 @@ The country selector displays a readable name and Zen Cart three-letter code, su
 
 ## Optional product fields
 
-Reimagined Release v1.0.3 and later can add four independent fields to the products table and Zen Cart admin product editor. In **Configuration > Google Product Feeder**, click the individual **Install** control for each field the store needs.
+Reimagined Release v1.0.3 and later can add four independent fields to the products table and Zen Cart admin product editor. In **Configuration > PRO-Webs Merchant Feed Builder**, click the individual **Install** control for each field the store needs.
 
 | Feed attribute | Products-table column | Database type | Admin input |
 | --- | --- | --- | --- |
@@ -125,7 +137,7 @@ Uninstalling the feeder also leaves optional and custom products-table columns a
 
 ## Generating a feed
 
-Open **Tools > Google Product Feeder** to run a feed manually or find **Cron URL**. For a scheduled run, use the quoted HTTPS URL from the command shown for your language. A standard cPanel command looks like this.
+Open **Tools > PRO-Webs Merchant Feed Builder** to run a feed manually or find **Cron URL**. For a scheduled run, use the quoted HTTPS URL from the command shown for your language. A standard cPanel command looks like this.
 
 ```sh
 /usr/bin/wget -q -O /dev/null 'https://www.example.com/gpsf_main_controller.php?key=YOUR_KEY'
@@ -199,6 +211,11 @@ Heartbeat data is stored in a hidden status file beside the configured feed outp
 
 ## Version history
 
+### PRO-Webs Merchant Feed Builder v1.0.19, 2026-12-21
+
+- Introduce the new name, topic navigation, settings search and expandable help. Upgrade without changing cron jobs or saved settings.
+- Fix Default Product Type so Save All stores the value on Zen Cart 2.2.3. Preserve single-setting editing and existing XML, TXT and cron behavior.
+
 ### Reimagined Release v1.0.18, 2026-12-09
 
 - Fixed the Default Product Type field so existing HTML-encoded values display as plain text in admin.
@@ -230,7 +247,7 @@ Heartbeat data is stored in a hidden status file beside the configured feed outp
 - Fixed category filters so they check all actual product-category assignments rather than only `master_categories_id`.
 - Added initial-query exclusion diagnostics for active products that never reach normal feed processing.
 - Normalized category and manufacturer configuration ID lists before adding them to SQL.
-- Shortened the Zen Cart admin menu labels to **Google Product Feeder** and updated the project name.
+- Shortened the Zen Cart admin menu labels to **PRO-Webs Merchant Feed Builder** and updated the project name.
 
 ### Reimagined Release v1.0.13, 2026-08-24
 

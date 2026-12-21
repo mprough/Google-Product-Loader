@@ -4,14 +4,14 @@
 // Copyright 2023-2026, https://vinosdefrutastropicales.com
 // Modifications Copyright 2026 PRO-Webs, Inc. (Melanie Prough), https://PRO-Webs.net
 //
-// Last updated: Reimagined Release v1.0.18
+// Last updated: PRO-Webs Merchant Feed Builder v1.0.19
 //
 if (!defined('IS_ADMIN_FLAG')) {
     die('Illegal Access');
 }
 
 define('GPSF_CURRENT_VERSION', '1.0.5');
-define('RHS_GPSF_CURRENT_VERSION', '1.0.18');
+define('RHS_GPSF_CURRENT_VERSION', '1.0.19');
 
 // -----
 // Nothing to do if an admin is not currently logged-in or if the plugin's currently installed
@@ -695,6 +695,15 @@ switch (true) {
             "UPDATE " . TABLE_CONFIGURATION . "
                 SET set_function = 'gpsf_cfg_default_product_type('
               WHERE configuration_key = 'GPSF_DEFAULT_PRODUCT_TYPE'
+              LIMIT 1"
+        );
+    case version_compare($installedReimaginedVersion, '1.0.19', '<'):
+        // Keep the original group ID, keys, settings, and admin permissions.
+        $db->Execute(
+            "UPDATE " . TABLE_CONFIGURATION . "
+                SET configuration_title = '1.02 Merchant Feed Builder version',
+                    configuration_description = 'Installed PRO-Webs Merchant Feed Builder version.'
+              WHERE configuration_key = 'RHS_GPSF_VERSION'
               LIMIT 1"
         );
     default:                                                    //-Fall through from above processing ...

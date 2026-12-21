@@ -1,6 +1,6 @@
 # Configuration settings reference
 
-This reference covers every setting shown under **Configuration > Google Product Feeder** in Reimagined Release v1.0.18.
+This reference covers every setting shown under **Configuration > PRO-Webs Merchant Feed Builder** in version 1.0.19.
 
 The installation defaults and keys come from `YOUR_ADMIN/includes/init_includes/init_gpsf_admin.php`. Existing store values are preserved on upgrade. The version rows are read only; optional product field controls describe columns rather than containing product values.
 
@@ -11,7 +11,7 @@ To maintain this list for a new release, compare the initial configuration inser
 | Setting | Configuration key | Default or choices | Instructions |
 | --- | --- | --- | --- |
 | Upstream version | `GPSF_VERSION` | Read only | Displays the installed Google Product Search Feeder II foundation version. |
-| Reimagined release | `RHS_GPSF_VERSION` | Read only | Displays the installed Reimagined Release version. |
+| Merchant Feed Builder version | `RHS_GPSF_VERSION` | Read only | Displays the installed Merchant Feed Builder version. |
 | Enable feed generation | `GPSF_ENABLED` | `false`; true or false | Set to `true` to permit feed generation through the admin launcher or secured generator URL. When false, generation stops before creating a feed file. |
 | Security key | `GPSF_ACCESS_KEY` | Blank | Required secret used in admin and cron generator URLs. Use a long random value containing at least 32 letters and numbers. Keep it private and replace it if exposed. |
 
