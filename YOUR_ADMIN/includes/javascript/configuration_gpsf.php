@@ -33,7 +33,6 @@ document.addEventListener('DOMContentLoaded', function () {
     const keys = <?= json_encode($gpsfNavKeys, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
     const groups = {
     "Essentials": [
-        "GPSF_VERSION",
         "RHS_GPSF_VERSION",
         "GPSF_ENABLED",
         "GPSF_ACCESS_KEY"

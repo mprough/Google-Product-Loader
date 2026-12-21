@@ -1,6 +1,6 @@
-# PRO-Webs Merchant Feed Builder for Zen Cart v1.0.19
+# PRO-Webs Merchant Feed Builder for Zen Cart v1.0.20
 
-[Download PRO-Webs-Merchant-Feed-Builder-v1.0.19.zip](https://raw.githubusercontent.com/mprough/Google-Product-Loader/main/dist/PRO-Webs-Merchant-Feed-Builder-v1.0.19.zip)
+[Download PRO-Webs-Merchant-Feed-Builder-v1.0.20.zip](https://raw.githubusercontent.com/mprough/Google-Product-Loader/main/dist/PRO-Webs-Merchant-Feed-Builder-v1.0.20.zip)
 
 Build Google Merchant Center XML and TXT feeds from your Zen Cart catalog. This is the in-place successor to Google Product Search Feeder II (Reimagined), previously distributed as Google Product Loader. It retains the original feeder's credits and GPL license.
 
@@ -36,7 +36,7 @@ Includes Zen Cart 2.1.1 and 2.2.3. Legacy Zen Cart 1.5.6b and later installation
 2. Rename the package's `YOUR_ADMIN` directory to match the store's admin directory.
 3. Upload the renamed admin folder, includes, feed and gpsf_main_controller.php to the store root. Keep docs, extras, README and LICENSE off the web server. Make sure both the catalog-side generator files and admin files are updated.
 4. Sign out of Zen Cart admin, then sign back in. The feeder's non-destructive database upgrade runs during admin initialization.
-5. Open **Configuration > PRO-Webs Merchant Feed Builder** and confirm that the installed Merchant Feed Builder version is `1.0.19`.
+5. Open **Configuration > PRO-Webs Merchant Feed Builder** and confirm that the installed Merchant Feed Builder version is `1.0.20`.
 
 The database retains the original `Google Product Search Feeder II` configuration-group identity for upgrade and rollback compatibility. The admin menus use the `PRO-Webs Merchant Feed Builder` label.
 
@@ -210,6 +210,10 @@ The heartbeat is updated at least every five seconds while products are being pr
 Heartbeat data is stored in a hidden status file beside the configured feed output. Successful and failed runs retain their final status for inspection. Gzip compression is streamed in chunks so a large completed feed is not loaded into PHP memory all at once.
 
 ## Version history
+
+### PRO-Webs Merchant Feed Builder v1.0.20, 2026-12-21
+
+- Reorganized Tools, removed markup from setting names and retired the legacy version marker. Progress checks now return JSON without HTML.
 
 ### PRO-Webs Merchant Feed Builder v1.0.19, 2026-12-21
 

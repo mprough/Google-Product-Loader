@@ -52,3 +52,9 @@ jobs:
           unzip -p dist/Google-Product-Loader-v1.0.18.zip YOUR_ADMIN/includes/init_includes/init_gpsf_admin.php > /tmp/mfb-previous.php
           php tests/upgrade.php previous
           php tests/upgrade.php current
+          unzip -p dist/PRO-Webs-Merchant-Feed-Builder-v1.0.19.zip YOUR_ADMIN/includes/init_includes/init_gpsf_admin.php > /tmp/mfb-previous.php
+          php tests/upgrade.php reset
+          php tests/upgrade.php previous
+          php tests/upgrade.php current
+          php tests/upgrade.php reset
+          php tests/upgrade.php fresh

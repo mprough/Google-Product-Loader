@@ -10,7 +10,7 @@ installer = (root / "YOUR_ADMIN/includes/init_includes/init_gpsf_admin.php").rea
 reference = (root / "docs/configuration-settings.md").read_text()
 
 # The first INSERT defines the fresh-install settings.
-start = installer.index("if (!defined('GPSF_VERSION')) {")
+start = installer.index("if (!defined('GPSF_VERSION') && !defined('RHS_GPSF_VERSION')) {")
 end = installer.index("zen_register_admin_page('configGpsf'", start)
 installed = set(re.findall(
     r"\('[^']*', '((?:GPSF|RHS_GPSF)_[A-Z0-9_]+)',",

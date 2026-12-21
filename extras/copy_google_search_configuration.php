@@ -19,7 +19,7 @@
 //
 require 'includes/application_top.php';
 
-if (!defined('GPSF_VERSION') || !defined('RHS_GPSF_VERSION')) {
+if (!defined('RHS_GPSF_VERSION')) {
     exit('"Red Headed Stepchild of Zen Cart® Google Product Search Feeder II" must be installed before this script can be successfully run.');
 }
 

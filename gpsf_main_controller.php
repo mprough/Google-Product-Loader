@@ -4,7 +4,7 @@
 // Copyright 2023-2026, https://vinosdefrutastropicales.com
 // Modifications Copyright 2026 PRO-Webs, Inc. (Melanie Prough), https://PRO-Webs.net
 //
-// Last updated: PRO-Webs Merchant Feed Builder v1.0.19
+// Last updated: PRO-Webs Merchant Feed Builder v1.0.20
 //
 /**
  * Based on
@@ -85,10 +85,6 @@ require zen_get_file_directory(DIR_WS_LANGUAGES . $_SESSION['language'] . '/', '
 if (session_status() === PHP_SESSION_ACTIVE) {
     session_write_close();
 }
-?>
-<html>
-<body>
-<?php
 $limit = '';
 $offset = '';
 
@@ -167,7 +163,8 @@ if (isset($_REQUEST['status']) && $_REQUEST['status'] === '1') {
 }
 
 ob_start();
-$reimaginedVersion = defined('RHS_GPSF_VERSION') ? RHS_GPSF_VERSION : '1.0.15';
+echo '<html><body>';
+$reimaginedVersion = defined('RHS_GPSF_VERSION') ? RHS_GPSF_VERSION : '1.0.20';
 echo '<p>' . sprintf(TEXT_GPSF_STARTED, $reimaginedVersion) . '</p>';
 echo '<p>' . TEXT_GPSF_FILE_LOCATION . $outfile . '</p>';
 echo '<p>Processing: Feed - ' . ($feed === 'yes' ? 'Yes' : 'No') . '</p>';

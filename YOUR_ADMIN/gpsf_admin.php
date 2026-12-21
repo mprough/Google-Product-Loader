@@ -180,98 +180,92 @@ function init()
 <?php
 }
 ?>
+<style>
+#mfb {max-width:1240px;margin:22px auto;padding:0 16px;color:#19334a;font:14px/1.5 system-ui,sans-serif}
+#mfb *{box-sizing:border-box}
+#mfb h1,#mfb h2{font:650 19px/1.3 system-ui,sans-serif;margin:0 0 16px;color:inherit}
+#mfb h1{font-size:25px;margin:0}
+#mfb .mfb-heading{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:18px}
+#mfb .mfb-heading span{background:#dcf4ef;color:#116458;border-radius:16px;padding:3px 12px;font-weight:600}
+#mfb .metrics,#mfb .work,#mfb form{display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#mfb .metrics{grid-template-columns:repeat(4,minmax(0,1fr));background:#173653;color:white;border-radius:10px;padding:18px 24px}
+#mfb .metrics small{display:block;color:#c7e3f7;font-size:13px}
+#mfb .metrics b{font-size:21px}
+#mfb .work{grid-template-columns:minmax(340px,2fr) minmax(0,3fr);margin:16px 0}
+#mfb article,#mfb details{min-width:0;padding:20px;border:1px solid #d6e1ec;border-radius:10px;box-shadow:0 3px 10px #163b5b09;background:white;overflow-wrap:anywhere}
+#mfb .form-group{margin:0}
+#mfb label{display:block;margin-bottom:5px}
+#mfb .form-control{width:100%;height:38px}
+#mfb .wide{grid-column:1/-1}
+#mfb #feed-generate{width:100%;background:#0867ac;color:white;border:0;border-radius:6px;padding:11px;font-weight:bold}
+#mfb #feed-generate:hover{background:#074d83}
+#mfb .scroll{overflow-x:auto}
+#mfb table{width:100%;font-size:13px}
+#mfb th{background:#eef5fa}
+#mfb td,#mfb th{padding:10px 7px;vertical-align:middle}
+#mfb td[colspan]{padding:30px 12px;color:#506880}
+#mfb summary{cursor:pointer;font-weight:650;color:#115c96}
+#mfb details[open] summary{margin-bottom:14px}
+#mfb details code{display:inline-block;padding:9px;background:#edf5fa;color:#183c58;white-space:normal;word-break:break-all}
+#mfb .resources{margin:16px 0}
+#mfb .resources ul{display:flex;flex-wrap:wrap;gap:16px;list-style:none;padding:0;margin:0}
+@media(max-width:900px){#mfb .work{grid-template-columns:1fr}#mfb .metrics{grid-template-columns:1fr 1fr}}
+@media(max-width:440px){#mfb form{grid-template-columns:1fr}#mfb article{padding:12px}}
+</style>
 </head>
 <body<?= $body_onload ?>>
     <?php require DIR_WS_INCLUDES . 'header.php'; ?>
 <?php
 $gpsf_main_controller = HTTP_SERVER . DIR_WS_CATALOG . FILENAME_GPSF_MAIN_CONTROLLER;
 ?>
-    <h1 class="pageHeading"><?= sprintf(HEADING_TITLE, RHS_GPSF_VERSION) ?></h1>
-    <div class="container-fluid">
-        <div class="row">
-            <div class="col-md-4">
-                <div>
-                    <div class="col-md-8 text-right"><?= GPSF_MAX_MEMORY_TEXT ?></div>
-                    <div class="col-md-4"><?= (GPSF_MEMORY_LIMIT === '') ? ini_get('memory_limit') : ((int)GPSF_MEMORY_LIMIT . 'M') ?></div>
-                </div>
-                <div>
-                    <div class="col-md-8 text-right">Maximum input time:</div>
-                    <div class="col-md-4"><?= (ini_get('max_input_time') === -1) ? 'Same as below' : ini_get('max_input_time') ?></div>
-                </div>
-                <div>
-                    <div class="col-md-8 text-right"><?= GPSF_MAX_EXECUTION_TIME_TEXT ?></div>
-                    <div class="col-md-4"><?= (GPSF_MAX_EXECUTION_TIME === '') ? ini_get('max_execution_time') : GPSF_MAX_EXECUTION_TIME ?></div>
-                </div>
-                <div>
-                    <div class="col-md-8 text-right"><?= GPSF_MAX_PRODUCTS_IN_FEED ?></div>
-                    <div class="col-md-4"><?= number_format((float)$maximum_products_in_feed, 0, '', ',') ?></div>
-                </div>
-                <form method="get" id="feed" action="<?= $gpsf_main_controller ?>.php" class="form-horizontal" target="_blank">
+    <main id="mfb">
+    <div class="mfb-heading"><h1>PRO-Webs Merchant Feed Builder</h1><span>v<?= htmlspecialchars(RHS_GPSF_VERSION, ENT_QUOTES, 'UTF-8') ?></span></div>
+    <div class="metrics">
+        <div><small>Product limit in feed</small><b><?= number_format((float)$maximum_products_in_feed, 0, '', ',') ?></b></div>
+        <div><small>Memory limit</small><b><?= (GPSF_MEMORY_LIMIT === '') ? ini_get('memory_limit') : ((int)GPSF_MEMORY_LIMIT . 'M') ?></b></div>
+        <div><small>Input time (seconds)</small><b><?= (ini_get('max_input_time') === '-1') ? 'Uses execution limit' : ini_get('max_input_time') ?></b></div>
+        <div><small>Execution time (seconds)</small><b><?= (GPSF_MAX_EXECUTION_TIME === '') ? ini_get('max_execution_time') : GPSF_MAX_EXECUTION_TIME ?></b></div>
+    </div>
+    <div class="work">
+        <article>
+            <h2>Generate a feed</h2>
+                <form method="get" id="feed" action="<?= $gpsf_main_controller ?>.php" target="_blank">
                     <?= zen_draw_hidden_field('key', GPSF_ACCESS_KEY) ?>
                     <?= zen_draw_hidden_field('feed', 'fy_un_tp') ?>
                     <div class="form-group">
-                        <?= zen_draw_label(GPSF_MAX_PRODUCTS_TEXT, 'limit', 'class="col-sm-3 control-label"') ?>
-                        <div class="col-sm-9">
+                        <?= zen_draw_label(GPSF_MAX_PRODUCTS_TEXT, 'limit', 'class="control-label"') ?>
+                        <div>
                             <?= zen_draw_input_field('limit', ((int)GPSF_MAX_PRODUCTS > 0) ? (int)GPSF_MAX_PRODUCTS : '0', 'class="form-control" id="limit"') ?>
                         </div>
                     </div>
                     <div class="form-group">
-                        <?= zen_draw_label(GPSF_STARTING_POINT_TEXT, 'offset', 'class="col-sm-3 control-label"') ?>
-                        <div class="col-sm-9">
+                        <?= zen_draw_label(GPSF_STARTING_POINT_TEXT, 'offset', 'class="control-label"') ?>
+                        <div>
                             <?= zen_draw_input_field('offset', ((int)GPSF_START_PRODUCTS > 0) ? (int)GPSF_START_PRODUCTS : '0', 'class="form-control" id="offset"') ?>
                         </div>
                     </div>
                     <div class="form-group">
-                        <?= zen_draw_label(GPSF_CURRENCY_TEXT, 'currency_code', 'class="col-sm-3 control-label"') ?>
-                        <div class="col-sm-9">
+                        <?= zen_draw_label(GPSF_CURRENCY_TEXT, 'currency_code', 'class="control-label"') ?>
+                        <div>
                             <?= zen_draw_pull_down_menu('currency_code', $currency_options, GPSF_CURRENCY, 'class="form-control" id="currency_code"') ?>
                         </div>
                     </div>
                     <div class="form-group">
-                        <?= zen_draw_label(GPSF_LANGUAGE_TEXT, 'language-code', 'class="col-sm-3 control-label"') ?>
-                        <div class="col-sm-9">
+                        <?= zen_draw_label(GPSF_LANGUAGE_TEXT, 'language-code', 'class="control-label"') ?>
+                        <div>
                             <?= zen_draw_pull_down_menu('language', $language_options, DEFAULT_LANGUAGE, 'class="form-control" id="language-code"') ?>
                         </div>
                     </div>
-                    <div class="form-group text-right">
+                    <div class="wide">
+                        <p>Leave both numbers at 0 to use the configured feed limits.</p>
                         <button id="feed-generate" type="submit" class="btn btn-primary"><?= GPSF_BUTTON_GENERATE_FEED ?></button>
                     </div>
                 </form>
-                <div>
-                    <h2><?= GPSF_CRON_URL_TEXT ?></h2>
-<?php
-$base_cron_url = HTTP_SERVER . DIR_WS_CATALOG . FILENAME_GPSF_MAIN_CONTROLLER . '.php?key=' . GPSF_ACCESS_KEY;
-if (count($languages) === 1) {
-?>
-                    <code><?= 'wget \'' . $base_cron_url . '\'' ?></code>
-                    <br>
-<?php
-} else {
-    foreach ($languages as $next_lang) {
-?>
-                    <code><?= 'wget \'' . $base_cron_url . '&language=' . $next_lang['code'] . '\'' ?></code> (<?= $next_lang['name'] ?>)
-                    <br>
-<?php
-    }
-}
-?>
-                    <br>
-                    <p><?= GPSF_CRON_COPY_TEXT ?></p>
-                </div>
-                <div>
-                    <h2><?= GPSF_MERCHANT_CENTER_TEXT ?></h2>
-                    <ul>
-                        <li><a href="https://www.google.com/retail/solutions/merchant-center/" target="_blank" rel="noreferrer noopener">
-                            <?= GPSF_ACCOUNT_LINK_TEXT ?>
-                        </a></li>
-                        <li><a href="https://www.google.com/support/merchants/bin/answer.py?hl=en&answer=188494#other" target="_blank" rel="noreferrer noopener">
-                            <?= GPSF_FEED_SPECIFICATIONS_LINK_TEXT ?>
-                        </a></li>
-                    </ul>
-                </div>
-            </div>
-            <div class="col-md-8">
-                <table class="table table-responsive table-bordered">
+        </article>
+        <article>
+            <h2>Feed files</h2>
+            <div class="scroll">
+                <table class="table table-bordered">
                     <thead>
                         <tr>
                             <th class="text-center"><?= GPSF_DATE_HEADER ?></th>
@@ -319,6 +313,8 @@ if ($feed_files === []) {
 ?>
                     </tbody>
                 </table>
+            </div>
+
                 <div id="feed-container" class="text-center">
                     <h2 id="feed-text"><?= GPSF_PROCESSING_FEED_TEXT ?></h2>
                     <h3>
@@ -345,9 +341,39 @@ if ($feed_files === []) {
                     </div>
                 </div>
                 <div id="feed-output" class="text-center"></div>
-            </div>
-        </div>
+        </article>
     </div>
+    <details><summary>Schedule automatic feeds (cron)</summary>
+<?php
+$base_cron_url = htmlspecialchars(HTTP_SERVER . DIR_WS_CATALOG . FILENAME_GPSF_MAIN_CONTROLLER . '.php?key=' . rawurlencode(GPSF_ACCESS_KEY), ENT_QUOTES, 'UTF-8');
+if (count($languages) === 1) {
+?>
+                    <code><?= 'wget \'' . $base_cron_url . '\'' ?></code>
+                    <br>
+<?php
+} else {
+    foreach ($languages as $next_lang) {
+?>
+                    <code><?= 'wget \'' . $base_cron_url . '&language=' . $next_lang['code'] . '\'' ?></code> (<?= $next_lang['name'] ?>)
+                    <br>
+<?php
+    }
+}
+?>
+                    <br>
+                    <p><?= GPSF_CRON_COPY_TEXT ?></p>
+    </details>
+    <article class="resources"><h2><?= GPSF_MERCHANT_CENTER_TEXT ?></h2>
+        <ul>
+                        <li><a href="https://www.google.com/retail/solutions/merchant-center/" target="_blank" rel="noreferrer noopener">
+                            <?= GPSF_ACCOUNT_LINK_TEXT ?>
+                        </a></li>
+                        <li><a href="https://www.google.com/support/merchants/bin/answer.py?hl=en&answer=188494#other" target="_blank" rel="noreferrer noopener">
+                            <?= GPSF_FEED_SPECIFICATIONS_LINK_TEXT ?>
+                        </a></li>
+                    </ul>
+    </article>
+    </main>
     <script>
     jQuery(document).ready(function() {
         jQuery('#feed-container').hide();
