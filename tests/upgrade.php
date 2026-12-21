@@ -51,7 +51,7 @@ if (in_array($argv[1], ['previous','fresh'], true)) {
     if (!in_array(RHS_GPSF_VERSION,['1.0.18','1.0.19'],true) || count($before)!==63) throw new RuntimeException('Unexpected old install: '.count($before));
     require dirname(__DIR__).'/YOUR_ADMIN/includes/init_includes/init_gpsf_admin.php';
     if (snapshot($pdo)!==$before || $pdo->query("SELECT COUNT(*) FROM mfb_groups")->fetchColumn()!=1 ||
-        $pdo->query("SELECT configuration_value FROM mfb_config WHERE configuration_key='RHS_GPSF_VERSION'")->fetchColumn()!=='1.0.20' ||
+        $pdo->query("SELECT configuration_value FROM mfb_config WHERE configuration_key='RHS_GPSF_VERSION'")->fetchColumn()!=='1.0.21' ||
         $pdo->query("SELECT COUNT(*) FROM mfb_config WHERE configuration_key='GPSF_VERSION' OR configuration_title LIKE '%<strong>%'")->fetchColumn()!=0) throw new RuntimeException('Migration failed');
     echo "All settings and IDs retained.\n";
 }

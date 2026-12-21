@@ -27,6 +27,11 @@ form.mfb-settings summary{cursor:pointer;color:#155985;font-weight:600;display:l
 form.mfb-settings details[open] summary{margin-bottom:8px}
 form.mfb-settings .save-button{z-index:5}
 @media(max-width:850px){form.mfb-settings>.row-hover{grid-template-columns:minmax(0,1fr);gap:9px}#mfb-tools .mfb-count{margin-left:0}}
+.gpsf-support{border-top:1px solid #d8e2ef;margin-top:32px;padding:18px 0;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.gpsf-support a{border:1px solid #22469b;border-radius:7px;color:#22469b;padding:10px 18px;font-weight:600;text-decoration:none}
+.gpsf-support a:hover,.gpsf-support a:focus{background:#22469b;color:white}
+.gpsf-support img{max-width:100%;height:auto}
+@media(max-width:760px){.gpsf-support{justify-content:center}}
 </style>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
@@ -144,6 +149,7 @@ document.addEventListener('DOMContentLoaded', function () {
     bar.id = 'mfb-tools';
     bar.innerHTML = '<div class="mfb-search"><input type="search" class="form-control" aria-label="Search all settings" placeholder="Search all settings, e.g. weight or product type"><button type="button">Clear</button><span class="mfb-count" role="status"></span></div><nav aria-label="Feed settings"></nav>';
     host.before(bar);
+    host.insertAdjacentHTML('afterend', '<div class="gpsf-support"><img alt="PRO-Webs" width="192" src="images/gpsf-pro-webs.webp"><a href="https://pro-webs.net/zen-cart-support-helpdesk.php" target="_blank" rel="noopener">PRO-Webs support</a></div>');
     const heading = document.querySelector('h1');
     if (heading) heading.textContent = 'PRO-Webs Merchant Feed Builder';
     if (modern) {

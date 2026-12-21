@@ -4,13 +4,13 @@
 // Copyright 2023-2026, https://vinosdefrutastropicales.com
 // Modifications Copyright 2026 PRO-Webs, Inc. (Melanie Prough), https://PRO-Webs.net
 //
-// Last updated: PRO-Webs Merchant Feed Builder v1.0.20
+// Last updated: PRO-Webs Merchant Feed Builder v1.0.21
 //
 if (!defined('IS_ADMIN_FLAG')) {
     die('Illegal Access');
 }
 
-define('RHS_GPSF_CURRENT_VERSION', '1.0.20');
+define('RHS_GPSF_CURRENT_VERSION', '1.0.21');
 
 // -----
 // Nothing to do if an admin is not currently logged-in or if the plugin's currently installed
