@@ -24,6 +24,7 @@ if ($gpsfCountryOfOrigin === []) {
 
 $gpsfCountryOfOriginLabel = 'Country of origin: ' . $gpsfCountryOfOrigin['name'];
 ?>
+<script>
 document.addEventListener('DOMContentLoaded', function () {
     var target = document.querySelector('#productDescription, .productDescription');
     if (!target || document.querySelector('.gpsf-country-of-origin')) {
@@ -35,5 +36,6 @@ document.addEventListener('DOMContentLoaded', function () {
     origin.textContent = <?= json_encode($gpsfCountryOfOriginLabel, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
     target.appendChild(origin);
 });
+</script>
 <?php
 unset($gpsfCountryOfOrigin, $gpsfCountryOfOriginLabel);

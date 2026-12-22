@@ -1,6 +1,6 @@
-# PRO-Webs Merchant Feed Builder for Zen Cart v1.0.21
+# PRO-Webs Merchant Feed Builder for Zen Cart v1.0.22
 
-[Download PRO-Webs-Merchant-Feed-Builder-v1.0.21.zip](https://raw.githubusercontent.com/mprough/Google-Product-Loader/main/dist/PRO-Webs-Merchant-Feed-Builder-v1.0.21.zip)
+[Zen Cart Plugins Library](https://www.zen-cart.com/plugins/pro-webs-merchant-feed-builder)
 
 Build Google Merchant Center XML and TXT feeds from your Zen Cart catalog. This is the in-place successor to Google Product Search Feeder II (Reimagined), previously distributed as Google Product Loader. It retains the original feeder's credits and GPL license.
 
@@ -14,7 +14,9 @@ Open **Configuration > PRO-Webs Merchant Feed Builder**. Start with Essentials, 
 
 ## Compatibility
 
-Includes Zen Cart 2.1.1 and 2.2.3. Legacy Zen Cart 1.5.6b and later installation paths are retained. Use PHP 8.0 through 8.5 as supported by your Zen Cart release. The existing installer uses PHP 8 syntax.
+Zen Cart 2.0.0 through 2.2.3. Use a PHP version compatible with your store. Zen Cart 2.2.0 and 2.3.0 were tested as alpha builds only. PHP 8.6 testing is for forward compatibility. Zen Cart 1.5.x is outside the supported range. In particular, 1.5.6 does not provide the product editor hooks needed for these fields.
+
+New installs and upgrades with an empty Security Key receive a random 32-character key. Existing nonblank keys are retained. Confirm the key under Configuration and update scheduled requests that previously omitted it. Use HTTPS. Keep keys out of shared logs and screenshots. A blank key disables generation. Zen Cart can reject keys longer than 43 characters.
 
 ## Features
 
@@ -36,7 +38,7 @@ Includes Zen Cart 2.1.1 and 2.2.3. Legacy Zen Cart 1.5.6b and later installation
 2. Rename the package's `YOUR_ADMIN` directory to match the store's admin directory.
 3. Upload the renamed admin folder, includes, feed and gpsf_main_controller.php to the store root. Keep docs, extras, README and LICENSE off the web server. Make sure both the catalog-side generator files and admin files are updated.
 4. Sign out of Zen Cart admin, then sign back in. The feeder's non-destructive database upgrade runs during admin initialization.
-5. Open **Configuration > PRO-Webs Merchant Feed Builder** and confirm that the installed Merchant Feed Builder version is `1.0.21`.
+5. Open **Configuration > PRO-Webs Merchant Feed Builder** and confirm that the installed Merchant Feed Builder version is `1.0.22`.
 
 The database retains the original `Google Product Search Feeder II` configuration-group identity for upgrade and rollback compatibility. The admin menus use the `PRO-Webs Merchant Feed Builder` label.
 
@@ -209,7 +211,40 @@ The heartbeat is updated at least every five seconds while products are being pr
 
 Heartbeat data is stored in a hidden status file beside the configured feed output. Successful and failed runs retain their final status for inspection. Gzip compression is streamed in chunks so a large completed feed is not loaded into PHP memory all at once.
 
+## Uninstall
+
+Stop scheduled runs and wait for active feeds to finish. Back up the database and files. Remove the files below first, starting with the admin auto-loader and installer to prevent automatic reinstallation. Replace YOUR_ADMIN with your actual admin folder. Remove the optional copy tool from wherever it was installed. Keep shared files used by another installation and never remove entire store directories.
+
+- `YOUR_ADMIN/gpsf_admin.php`
+- `YOUR_ADMIN/includes/auto_loaders/config.gpsf_admin.php`
+- `YOUR_ADMIN/includes/classes/observers/auto.gpsfProductFields.php`
+- `YOUR_ADMIN/includes/extra_datafiles/gpsf_admin_filenames.php`
+- `YOUR_ADMIN/includes/functions/extra_functions/gpsf_admin_bootstrap.php`
+- `YOUR_ADMIN/includes/functions/extra_functions/gpsf_admin_functions.php`
+- `YOUR_ADMIN/includes/functions/extra_functions/zen_cfg_read_only.php`
+- `YOUR_ADMIN/includes/init_includes/init_gpsf_admin.php`
+- `YOUR_ADMIN/includes/javascript/configuration_gpsf.php`
+- `YOUR_ADMIN/includes/languages/english/extra_definitions/gpsf_admin_extra_definitions.php`
+- `YOUR_ADMIN/includes/languages/english/gpsf_admin.php`
+- `extras/copy_google_search_configuration.php`
+- `feed/google/index.html`
+- `feed/index.html`
+- `gpsf_main_controller.php`
+- `includes/classes/gpsf/gpsfBase.php`
+- `includes/classes/gpsfFeedGenerator.php`
+- `includes/functions/extra_functions/gpsf_country_of_origin.php`
+- `includes/functions/extra_functions/gpsf_product_type.php`
+- `includes/languages/english/gpsf_main_controller.php`
+- `includes/modules/pages/product_info/jscript_gpsf_country_of_origin.php`
+- `YOUR_ADMIN/images/gpsf-pro-webs.webp`
+
+Remove generated XML, TXT, gzip, lock and hidden status files belonging to this feed from the configured output directory. Then run docs/gpsf/uninstall.sql using Tools > Install SQL Patches. When running SQL directly, apply your table prefix first. Sign back in and confirm both menu entries and the settings are gone. Product columns and their data are intentionally retained.
+
 ## Version history
+
+### PRO-Webs Merchant Feed Builder v1.0.22, 2026-12-22
+
+Secured feed deletion and generator access. Fixed repeated product edits, category encoding, country display, starting offsets, image selection, attribute matching, multilingual titles, excluded manufacturers and missing model IDs. Feeds are staged before publication. Compression retains the plain file. Updated support links and removal instructions.
 
 ### PRO-Webs Merchant Feed Builder v1.0.21, 2026-12-21
 
@@ -362,10 +397,10 @@ Heartbeat data is stored in a hidden status file beside the configured feed outp
 
 - [GPSF Wiki](https://github.com/lat9/gpsf/wiki)
 - [Google Merchant Center product data specification](https://support.google.com/merchants/answer/6324350?hl=en&ref_topic=6324338)
-- [Zen Cart support thread](https://www.zen-cart.com/showthread.php?229785-Google-Product-Search-Feeder-II-Support-Thread)
-- [Zen Cart plugin download](https://www.zen-cart.com/downloads.php?do=file&id=2379)
+- [Zen Cart support thread](https://www.zen-cart.com/threads/207581)
+- [Zen Cart plugin download](https://www.zen-cart.com/plugins/pro-webs-merchant-feed-builder)
 
-Report plugin bugs through the [PRO-Webs helpdesk](https://prowebsinc.zohodesk.com/portal/en/newticket). Free distribution is provided without warranty. Installation, configuration and customization are not included.
+For free support and bug reports, use the [support thread](https://www.zen-cart.com/threads/207581). Report security concerns privately through the [PRO-Webs helpdesk](https://prowebsinc.zohodesk.com/portal/en/newticket). Free distribution is provided without warranty. Installation, configuration and customization are not included.
 
 ## Credits
 

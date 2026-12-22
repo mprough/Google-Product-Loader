@@ -4,13 +4,13 @@
 // Copyright 2023-2026, https://vinosdefrutastropicales.com
 // Modifications Copyright 2026 PRO-Webs, Inc. (Melanie Prough), https://PRO-Webs.net
 //
-// Last updated: PRO-Webs Merchant Feed Builder v1.0.21
+// Last updated: PRO-Webs Merchant Feed Builder v1.0.22
 //
 if (!defined('IS_ADMIN_FLAG')) {
     die('Illegal Access');
 }
 
-define('RHS_GPSF_CURRENT_VERSION', '1.0.21');
+define('RHS_GPSF_CURRENT_VERSION', '1.0.22');
 
 // -----
 // Nothing to do if an admin is not currently logged-in or if the plugin's currently installed
@@ -51,6 +51,7 @@ if ($configuration->EOF) {
     }
 }
 
+$gpsfNewKey = bin2hex(random_bytes(16));
 if (!defined('GPSF_VERSION') && !defined('RHS_GPSF_VERSION')) {
     $db->Execute(
         "INSERT INTO " . TABLE_CONFIGURATION . "
@@ -60,7 +61,7 @@ if (!defined('GPSF_VERSION') && !defined('RHS_GPSF_VERSION')) {
 
             ('Enable?', 'GPSF_ENABLED', 'false', '<br>Enable the generation of the feed?', $cgi, 1, now(), NULL, 'zen_cfg_select_option([\'true\', \'false\'],'),
 
-            ('Security Key', 'GPSF_ACCESS_KEY', '', '<br>Enter a random string of numbers and characters to ensure only the authorized users can access the feed.<br>', $cgi, 14, now(), NULL, NULL),
+            ('Security Key', 'GPSF_ACCESS_KEY', '$gpsfNewKey', '<br>Enter a random string of numbers and characters to ensure only the authorized users can access the feed.<br>', $cgi, 14, now(), NULL, NULL),
 
             ('Max Execution Time', 'GPSF_MAX_EXECUTION_TIME', '300', '<br>Override your PHP configuration by entering a max execution time in seconds for the tool. Leave blank to use your site\'s default.<br>', $cgi, 20, now(), NULL, NULL),
 
@@ -197,13 +198,12 @@ if (!defined('GPSF_VERSION') && !defined('RHS_GPSF_VERSION')) {
 }
 
 if (!defined('RHS_GPSF_VERSION')) {
-    $rhsVersion = match (GPSF_VERSION) {
+    $rhsVersion = [
         '1.0.6' => '1.0.0',
         '1.0.7' => '1.0.1',
         '1.0.8' => '1.0.2',
         '1.0.9' => '1.0.3',
-        default => '0.0.0',
-    };
+    ][GPSF_VERSION] ?? '0.0.0';
     $db->Execute(
         "INSERT INTO " . TABLE_CONFIGURATION . "
             (configuration_title, configuration_key, configuration_value, configuration_description, configuration_group_id, sort_order, date_added, use_function, set_function)
@@ -240,6 +240,10 @@ switch (true) {
 }
 
 }
+$db->Execute("UPDATE " . TABLE_CONFIGURATION . "
+    SET configuration_value = '$gpsfNewKey'
+    WHERE configuration_key = 'GPSF_ACCESS_KEY' AND TRIM(COALESCE(configuration_value, '')) = ''");
+unset($gpsfNewKey);
 $installedReimaginedVersion = RHS_GPSF_VERSION;
 
 // Reimagined Release database adjustments.

@@ -109,14 +109,14 @@ class zcObserverGpsfProductFields extends base
                     'soft',
                     '100%',
                     '3',
-                    $value,
+                    htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
                     'class="form-control" id="' . $column . '" maxlength="20009"'
                 );
                 $input .= '<p class="help-block">Enter up to 10 product-specific video URLs, one per line or separated by commas. YouTube links and direct video-file URLs are supported.</p>';
             } else {
                 $input = zen_draw_input_field(
                     $column,
-                    $value,
+                    htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
                     'class="form-control" id="' . $column . '" maxlength="' . (int)$definition['maxlength'] . '"'
                 );
             }
@@ -141,10 +141,14 @@ class zcObserverGpsfProductFields extends base
 
         $sqlData = [];
         foreach ($this->getInstalledFields() as $column => $definition) {
-            if (!isset($_POST[$column])) {
+            if (!is_string($_POST[$column] ?? null)) {
                 continue;
             }
-            $value = trim((string)$_POST[$column]);
+            // Read the original scalar only for an installed field. Zen Cart has already escaped $_POST.
+            $raw = filter_input(INPUT_POST, $column, FILTER_UNSAFE_RAW);
+            // Product preview carries one escaped layer in its hidden fields.
+            $submitted = is_string($raw) ? $raw : htmlspecialchars_decode($_POST[$column], ENT_QUOTES);
+            $value = trim(htmlspecialchars_decode($submitted, ENT_QUOTES));
             if (!empty($definition['textarea'])) {
                 $value = $this->normalizeVideoLinks($value);
             }
@@ -157,7 +161,7 @@ class zcObserverGpsfProductFields extends base
                     $value = isset($definition['country_options']) ? '0' : '';
                 }
             }
-            $sqlData[$column] = zen_db_prepare_input($value);
+            $sqlData[$column] = $value;
         }
         if ($sqlData !== []) {
             zen_db_perform(TABLE_PRODUCTS, $sqlData, 'update', 'products_id = ' . $productsId);

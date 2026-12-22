@@ -4,7 +4,7 @@
 // Copyright 2023-2026, https://vinosdefrutastropicales.com
 // Modifications Copyright 2026 PRO-Webs, Inc. (Melanie Prough), https://PRO-Webs.net
 //
-// Last updated: PRO-Webs Merchant Feed Builder v1.0.21
+// Last updated: PRO-Webs Merchant Feed Builder v1.0.22
 //
 /**
  * Based on
@@ -17,6 +17,12 @@
  * @version $Id: google_product_search.php 21 2012-09-27 17:48:54Z numinix $
  * @author Numinix Technology
  */
+foreach (['key', 'feed', 'currency_code', 'language', 'run_id', 'offset', 'limit', 'status'] as $gpsfParameter) {
+    if (is_array($_GET[$gpsfParameter] ?? null) || is_array($_POST[$gpsfParameter] ?? null)) {
+        http_response_code(400);
+        exit('Invalid feed parameter.');
+    }
+}
 require 'includes/application_top.php';
 
 if (!defined('GPSF_ENABLED') || GPSF_ENABLED !== 'true') {
@@ -24,8 +30,10 @@ if (!defined('GPSF_ENABLED') || GPSF_ENABLED !== 'true') {
 }
 
 // process parameters
-$key = $_REQUEST['key'] ?? '';
-if ($key !== GPSF_ACCESS_KEY) {
+$key = $_POST['key'] ?? $_GET['key'] ?? '';
+if (!defined('GPSF_ACCESS_KEY') || trim((string)GPSF_ACCESS_KEY) === '' || !is_string($key)
+    || !hash_equals((string)GPSF_ACCESS_KEY, $key)) {
+    http_response_code(403);
     exit('Incorrect key supplied!');
 }
 
@@ -79,7 +87,8 @@ if ($type !== 'products') {
 
 $feed = $gpsf->isFeedGeneration();
 
-require zen_get_file_directory(DIR_WS_LANGUAGES . $_SESSION['language'] . '/', 'gpsf_main_controller.php', 'false');
+$languageFile = zen_get_file_directory(DIR_WS_LANGUAGES . $_SESSION['language'] . '/', 'gpsf_main_controller.php', 'false');
+require is_file($languageFile) ? $languageFile : DIR_WS_LANGUAGES . 'english/gpsf_main_controller.php';
 
 // Release the PHP session lock so heartbeat requests can run while this request generates the feed.
 if (session_status() === PHP_SESSION_ACTIVE) {
@@ -97,6 +106,9 @@ if ((int)GPSF_MAX_PRODUCTS > 0 || (isset($_REQUEST['limit']) && (int)$_REQUEST['
 $query_offset = 0;
 if ((int)GPSF_START_PRODUCTS > 0 || (isset($_REQUEST['offset']) && (int)$_REQUEST['offset'] > 0)) {
     $query_offset = (isset($_REQUEST['offset']) && (int)$_REQUEST['offset'] > 0) ? (int)$_REQUEST['offset'] : (int)GPSF_START_PRODUCTS;
+    if ($limit === '') {
+        $limit = ' LIMIT 18446744073709551615';
+    }
     $offset = ' OFFSET ' . $query_offset;
 }
 $outfile = DIR_FS_CATALOG . GPSF_DIRECTORY . GPSF_OUTPUT_FILENAME . '_' . $type . '_' . $_SESSION['languages_code'];
@@ -164,7 +176,7 @@ if (isset($_REQUEST['status']) && $_REQUEST['status'] === '1') {
 
 ob_start();
 echo '<html><body>';
-$reimaginedVersion = defined('RHS_GPSF_VERSION') ? RHS_GPSF_VERSION : '1.0.21';
+$reimaginedVersion = defined('RHS_GPSF_VERSION') ? RHS_GPSF_VERSION : '1.0.22';
 echo '<p>' . sprintf(TEXT_GPSF_STARTED, $reimaginedVersion) . '</p>';
 echo '<p>' . TEXT_GPSF_FILE_LOCATION . $outfile . '</p>';
 echo '<p>Processing: Feed - ' . ($feed === 'yes' ? 'Yes' : 'No') . '</p>';
@@ -192,30 +204,30 @@ if ($feed === 'yes') {
     }
 
     // -----
-    // Open the to-be-generated feed-file for writing, to see if it's writable.
-    //
-    $fp = fopen($outfile, 'ab');
-    if ($fp === false) {
-        exit("Unable to open '$outfile' for writing; check permissions.");
+    // Keep a stable lock while writing and publishing in the destination directory.
+    $guard = fopen($lockfile, 'c');
+    if (!$guard || !flock($guard, LOCK_EX | LOCK_NB)) {
+        exit('Another feed is in progress.');
     }
-
-    // -----
-    // Acquire a lock on the to-be-generated feed-file, exiting if the lock
-    // request fails.
-    //
-    if (flock($fp, LOCK_EX | LOCK_NB) === false) {
-        fclose($fp);
-        exit("Unable to lock '$outfile' for the processing; feed not generated.");
+    $pending = dirname($outfile) . '/.gpsf-' . bin2hex(random_bytes(16));
+    register_shutdown_function(static function () use ($pending, $guard, $lockfile) {
+        foreach ([$pending, $pending . '.gz'] as $partial) {
+            if (is_file($partial)) {
+                unlink($partial);
+            }
+        }
+        if (is_resource($guard)) {
+            if (is_file($lockfile)) {
+                unlink($lockfile);
+            }
+            fclose($guard);
+        }
+    });
+    $fp = fopen($pending, 'xb');
+    if (!$fp) {
+        exit('Cannot create a temporary feed.');
     }
-
-    // -----
-    // Update the last-updated time on the lock file and, now that we know that the
-    // feed-file's writable and locked, truncate the feed-file prior to the current
-    // feed's start.
-    //
     touch($lockfile);
-    ftruncate($fp, 0);
-
     $timer_feed_start = $gpsf->microtime_float();
     $feedCompleted = false;
     $statusData = [
@@ -253,8 +265,6 @@ if ($feed === 'yes') {
         }
         if ($statusData['status'] === 'running') {
             touch($lockfile);
-        } elseif (file_exists($lockfile)) {
-            unlink($lockfile);
         }
     };
     $writeStatus();
@@ -262,11 +272,7 @@ if ($feed === 'yes') {
         if ($feedCompleted) {
             return;
         }
-        $lastError = error_get_last();
-        $message = 'Feed generation stopped before completion.';
-        if (is_array($lastError) && isset($lastError['message'])) {
-            $message .= ' ' . $lastError['message'];
-        }
+        $message = 'Feed generation stopped before completion. Check the private server logs.';
         $writeStatus([
             'status' => 'failed',
             'stage' => 'failed',
@@ -293,40 +299,58 @@ if ($feed === 'yes') {
     // -----
     // Kick the feed's generation off ...
     //
-    $gpsf->generateProductsFeed($fp, $limit, $offset);
+    try {
+        $gpsf->generateProductsFeed($fp, $limit, $offset);
 
-    // release the lock
-    flock($fp, LOCK_UN);
-    fclose($fp);
-    if (GPSF_COMPRESS === 'true' && function_exists('gzopen')) {
-        $writeStatus([
-            'status' => 'running',
-            'stage' => 'compressing',
-            'message' => 'Compressing the completed feed file.',
-        ]);
-        $compressedOutfile = $outfile . '.gz';
-        $source = fopen($outfile, 'rb');
-        $compressed = gzopen($compressedOutfile, 'w9');
-        if ($source === false || $compressed === false) {
-            throw new RuntimeException('Unable to open the feed files for compression.');
+        if (!fflush($fp) || !fclose($fp)) {
+            throw new RuntimeException('Could not finish writing the feed.');
         }
-        $lastCompressionHeartbeat = time();
-        while (!feof($source)) {
-            $chunk = fread($source, 1048576);
-            if ($chunk === false || gzwrite($compressed, $chunk) === false) {
-                fclose($source);
-                gzclose($compressed);
-                throw new RuntimeException('Unable to compress the generated feed file.');
+        $ready = $pending;
+        if (GPSF_COMPRESS === 'true' && function_exists('gzopen')) {
+            $writeStatus([
+                'status' => 'running',
+                'stage' => 'compressing',
+                'message' => 'Compressing the completed feed file.',
+            ]);
+            $compressedOutfile = $pending . '.gz';
+            $source = fopen($pending, 'rb');
+            $compressed = gzopen($compressedOutfile, 'w9');
+            if ($source === false || $compressed === false) {
+                throw new RuntimeException('Unable to open the feed files for compression.');
             }
-            if (time() - $lastCompressionHeartbeat >= 5) {
-                $writeStatus();
-                $lastCompressionHeartbeat = time();
+            $lastCompressionHeartbeat = time();
+            while (!feof($source)) {
+                $chunk = fread($source, 1048576);
+                if ($chunk === false || gzwrite($compressed, $chunk) !== strlen($chunk)) {
+                    fclose($source);
+                    gzclose($compressed);
+                    throw new RuntimeException('Unable to compress the generated feed file.');
+                }
+                if (time() - $lastCompressionHeartbeat >= 5) {
+                    $writeStatus();
+                    $lastCompressionHeartbeat = time();
+                }
             }
+            fclose($source);
+            if (!gzclose($compressed)) {
+                throw new RuntimeException('Compression failed.');
+            }
+            if (!rename($pending, $outfile)) {
+                throw new RuntimeException('Could not publish the plain feed.');
+            }
+            $ready = $compressedOutfile;
+            $outfile .= '.gz';
         }
-        fclose($source);
-        gzclose($compressed);
-        unlink($outfile);
-        $outfile = $compressedOutfile;
+        if (!rename($ready, $outfile)) {
+            throw new RuntimeException('Could not publish the feed.');
+        }
+
+    } catch (RuntimeException $failure) {
+        error_log('Merchant Feed Builder: ' . $failure->getMessage());
+        if (!headers_sent()) {
+            http_response_code(500);
+        }
+        exit('Feed generation failed. Check the store logs.');
     }
 
     $products_total = $gpsf->getTotalProducts();

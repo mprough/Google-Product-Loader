@@ -29,9 +29,9 @@ if (isset($_GET['action']) && $_GET['action'] === 'install_product_field') {
         'video_link' => ['column' => 'products_video_link', 'sql' => 'TEXT NULL', 'label' => 'Video link'],
     ];
     $field = $_GET['field'] ?? '';
-    $tokenIsValid = isset($_GET['securityToken'], $_SESSION['securityToken'])
+    $tokenIsValid = is_string($_GET['securityToken'] ?? null) && !empty($_SESSION['securityToken'])
         && hash_equals($_SESSION['securityToken'], (string)$_GET['securityToken']);
-    if (!$tokenIsValid || !isset($fieldDefinitions[$field])) {
+    if (!$tokenIsValid || !is_string($field) || !isset($fieldDefinitions[$field])) {
         $messageStack->add_session('The Google feed product-field installation request was invalid.', 'error');
     } else {
         $definition = $fieldDefinitions[$field];
@@ -57,15 +57,18 @@ if (isset($_GET['action']) && $_GET['action'] === 'install_product_field') {
 }
 
 if (isset($_GET['action']) && $_GET['action'] === 'install_custom_product_field') {
-    $slot = (int)($_GET['slot'] ?? 0);
-    $column = trim((string)($_GET['column'] ?? ''));
+    $slot = is_string($_GET['slot'] ?? null) ? (int)$_GET['slot'] : 0;
+    $column = is_string($_GET['column'] ?? null) ? trim($_GET['column']) : '';
     $configurationKey = 'GPSF_CUSTOM_PRODUCT_FIELD_' . $slot;
-    $tokenIsValid = isset($_GET['securityToken'], $_SESSION['securityToken'])
+    $tokenIsValid = is_string($_GET['securityToken'] ?? null) && !empty($_SESSION['securityToken'])
         && hash_equals($_SESSION['securityToken'], (string)$_GET['securityToken']);
     $columnIsValid = preg_match('/^[a-z][a-z0-9_]{0,63}$/', $column) === 1
         && stripos($column, 'xml') !== 0;
 
-    if (!$tokenIsValid || $slot < 1 || $slot > 5 || !$columnIsValid) {
+    if ($columnIsValid && $sniffer->field_exists(TABLE_PRODUCTS, $column)
+        && (!defined($configurationKey) || constant($configurationKey) !== $column)) {
+        $messageStack->add_session('Choose a new column name. Existing product columns cannot be claimed.', 'error');
+    } elseif (!$tokenIsValid || $slot < 1 || $slot > 5 || !$columnIsValid) {
         $messageStack->add_session('Enter a valid lowercase database and feed column name. Use letters, numbers, and underscores only, beginning with a letter. XML field names cannot begin with xml.', 'error');
     } else {
         $db->Execute(
@@ -87,9 +90,27 @@ if (isset($_GET['action']) && $_GET['action'] === 'install_custom_product_field'
     zen_redirect(zen_href_link(FILENAME_CONFIGURATION, 'gID=' . $gID));
 }
 
-if (isset($_GET['action']) && $_GET['action'] === 'delete') {
-    if (is_file(DIR_FS_CATALOG . GPSF_DIRECTORY . $_GET['file'])) {
-        unlink(DIR_FS_CATALOG . GPSF_DIRECTORY . $_GET['file']);
+// Use the same directory and allowlist for display and deletion.
+$gpsf_directory = rtrim(DIR_FS_CATALOG . GPSF_DIRECTORY, '/') . '/';
+$feed_files = [];
+if (is_dir($gpsf_directory) && realpath($gpsf_directory) !== realpath(DIR_FS_CATALOG)) {
+    foreach (scandir($gpsf_directory) ?: [] as $name) {
+        if (preg_match('/^[a-z0-9_-][a-z0-9_.-]*_products_[a-z0-9_-]+\.(xml|txt)(\.gz)?$/iD', $name)
+            && !is_link($gpsf_directory . $name) && is_file($gpsf_directory . $name)) {
+            $feed_files[] = $name;
+        }
+    }
+}
+if (($_POST['action'] ?? '') === 'delete') {
+    $name = $_POST['file'] ?? null;
+    $token = $_POST['securityToken'] ?? null;
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && is_string($token) && !empty($_SESSION['securityToken'])
+        && hash_equals($_SESSION['securityToken'], $token) && is_string($name)
+        && in_array($name, $feed_files, true) && !is_link($gpsf_directory . $name)
+        && realpath(dirname($gpsf_directory . $name)) === realpath($gpsf_directory)) {
+        unlink($gpsf_directory . $name);
+    } else {
+        $messageStack->add_session('Invalid feed deletion request.', 'error');
     }
     zen_redirect(zen_href_link(FILENAME_GPSF_ADMIN));
 }
@@ -281,18 +302,6 @@ $gpsf_main_controller = HTTP_SERVER . DIR_WS_CATALOG . FILENAME_GPSF_MAIN_CONTRO
                     </thead>
                     <tbody id="feed-files">
 <?php
-$gpsf_directory = DIR_FS_CATALOG . GPSF_DIRECTORY;
-$feed_files = [];
-$found_files = glob($gpsf_directory . '*.*');
-if (!empty($found_files)) {
-    foreach ($found_files as $next_file) {
-        $next_file = str_replace($gpsf_directory, '', $next_file);
-        if ($next_file === '.' || $next_file === '..' || $next_file === 'index.html' || $next_file === '.htaccess') {
-            continue;
-        }
-        $feed_files[] = $next_file;
-    }
-}
 if ($feed_files === []) {
 ?>
                         <tr>
@@ -307,9 +316,11 @@ if ($feed_files === []) {
                             <td class="upload-file"><a href="<?= HTTP_SERVER . DIR_WS_CATALOG . GPSF_DIRECTORY . $next_file ?>" target="_blank"><?= $next_file ?></a></td>
                             <td class="text-center"><?= number_format((float)(filesize($gpsf_directory . $next_file) / 1024), 2, '.', ',') ?>KB</td>
                             <td class="text-center">
-                                <a role="button" class="btn btn-danger btn-sm" href="<?= zen_href_link(FILENAME_GPSF_ADMIN, "file=$next_file&action=delete") ?>">
-                                    <?= GPSF_BUTTON_DELETE ?>
-                                </a>
+                                <form method="post" action="<?= zen_href_link(FILENAME_GPSF_ADMIN) ?>" style="display:inline">
+                                    <?= zen_draw_hidden_field('securityToken', $_SESSION['securityToken']) ?>
+                                    <?= zen_draw_hidden_field('file', $next_file) ?>
+                                    <button class="btn btn-danger btn-sm" name="action" value="delete" type="submit"><?= GPSF_BUTTON_DELETE ?></button>
+                                </form>
                             </td>
                         </tr>
 <?php
@@ -370,10 +381,10 @@ if (count($languages) === 1) {
     </details>
     <article class="resources"><h2><?= GPSF_MERCHANT_CENTER_TEXT ?></h2>
         <ul>
-                        <li><a href="https://www.google.com/retail/solutions/merchant-center/" target="_blank" rel="noreferrer noopener">
+                        <li><a href="https://merchants.google.com/" target="_blank" rel="noreferrer noopener">
                             <?= GPSF_ACCOUNT_LINK_TEXT ?>
                         </a></li>
-                        <li><a href="https://www.google.com/support/merchants/bin/answer.py?hl=en&answer=188494#other" target="_blank" rel="noreferrer noopener">
+                        <li><a href="https://support.google.com/merchants/answer/6324350" target="_blank" rel="noreferrer noopener">
                             <?= GPSF_FEED_SPECIFICATIONS_LINK_TEXT ?>
                         </a></li>
                     </ul>

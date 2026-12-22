@@ -1,6 +1,6 @@
 # Configuration settings reference
 
-This reference covers every setting shown under **Configuration > PRO-Webs Merchant Feed Builder** in version 1.0.21.
+This reference covers every setting shown under **Configuration > PRO-Webs Merchant Feed Builder** in version 1.0.22.
 
 The installation defaults and keys come from `YOUR_ADMIN/includes/init_includes/init_gpsf_admin.php`. Existing store values are preserved on upgrade. The version row is read only; optional product field controls describe columns rather than containing product values.
 
@@ -12,7 +12,7 @@ To maintain this list for a new release, compare the initial configuration inser
 | --- | --- | --- | --- |
 | Merchant Feed Builder version | `RHS_GPSF_VERSION` | Read only | Displays the installed Merchant Feed Builder version. |
 | Enable feed generation | `GPSF_ENABLED` | `false`; true or false | Set to `true` to permit feed generation through the admin launcher or secured generator URL. When false, generation stops before creating a feed file. |
-| Security key | `GPSF_ACCESS_KEY` | Blank | Required secret used in admin and cron generator URLs. Use a long random value containing at least 32 letters and numbers. Keep it private and replace it if exposed. |
+| Security key | `GPSF_ACCESS_KEY` | Random 32-character key | Required secret used in admin and cron generator URLs. Use a long random value containing at least 32 letters and numbers. Keep it private and replace it if exposed. |
 
 If the Cron URL works in a browser but the scheduled feed stays out of date, see [Running cron jobs behind Cloudflare](../README.md#running-cron-jobs-behind-cloudflare) for the server test, cPanel command and log checks.
 

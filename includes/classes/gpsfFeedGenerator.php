@@ -94,7 +94,10 @@ class gpsfTextWriter
     {
         $name = array_pop($this->elementStack);
         if ($name === 'item') {
-            fwrite($this->spool, json_encode($this->currentItem, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n");
+            $line = json_encode($this->currentItem, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) . "\n";
+            if (fwrite($this->spool, $line) !== strlen($line)) {
+                throw new RuntimeException('Incomplete TXT spool write.');
+            }
             $this->currentItem = [];
             $this->inItem = false;
         } elseif ($this->inItem && $this->structuredValues !== []) {
@@ -127,7 +130,9 @@ class gpsfTextWriter
 
     public function export($fp)
     {
-        fputcsv($fp, $this->headers, "\t", '"', '');
+        if (fputcsv($fp, $this->headers, "\t", '"', PHP_VERSION_ID < 70400 ? '\\' : '') === false) {
+            throw new RuntimeException('Incomplete TXT write.');
+        }
         rewind($this->spool);
         $rowsWritten = 0;
         while (($line = fgets($this->spool)) !== false) {
@@ -136,7 +141,9 @@ class gpsfTextWriter
             foreach ($this->headers as $header) {
                 $row[] = $item[$header] ?? '';
             }
-            fputcsv($fp, $row, "\t", '"', '');
+            if (fputcsv($fp, $row, "\t", '"', PHP_VERSION_ID < 70400 ? '\\' : '') === false) {
+                throw new RuntimeException('Incomplete TXT write.');
+            }
             $rowsWritten++;
             if (($rowsWritten % 1000) === 0 && $this->progressCallback !== null) {
                 call_user_func($this->progressCallback);
@@ -285,7 +292,7 @@ class gpsfFeedGenerator
                 $this->extensions[] = new $file_pathinfo['filename']();
             }
 
-            if (class_exists('Zencart\PluginManager\PluginManager')) {
+            if (class_exists('Zencart\PluginManager\PluginManager') && class_exists(PluginControl::class) && class_exists(\App\Models\PluginControlVersion::class)) {
                 $pluginManager = new PluginManager(new PluginControl(), new \App\Models\PluginControlVersion());
                 $installedPlugins = $pluginManager->getInstalledPlugins();
                 foreach ($installedPlugins as $plugin) {
@@ -553,7 +560,7 @@ class gpsfFeedGenerator
             $id = false;
             if (GPSF_OFFER_ID === 'id') {
                 $id = $products_id;
-            } elseif ($product['products_model'] !== '') {
+            } elseif (trim((string)$product['products_model']) !== '') {
                 $id = $this->sanitizeXml($product['products_model']);
             }
 
@@ -596,7 +603,7 @@ class gpsfFeedGenerator
                 ], $this->getConfiguredCustomProductFields()) as $database_field => $feed_field
             ) {
                 if (!array_key_exists($feed_field, $custom_fields) && isset($product[$database_field]) && trim((string)$product[$database_field]) !== '') {
-                    $custom_fields[$feed_field] = $this->sanitizeXml($product[$database_field]);
+                    $custom_fields[$feed_field] = (string)$product[$database_field];
                 }
             }
 
@@ -629,7 +636,10 @@ class gpsfFeedGenerator
             //
             $this->productsProcessed++;
             if (($this->productsProcessed % self::FEED_OUTPUT_FREQUENCY) === 0) {
-                fwrite($this->fp, $this->xmlWriter->flush(true));
+                $chunk = $this->xmlWriter->flush(true);
+                if ($chunk !== '' && fwrite($this->fp, $chunk) !== strlen($chunk)) {
+                    throw new RuntimeException('Incomplete XML write.');
+                }
                 fflush($this->fp);
              }
         }
@@ -688,6 +698,21 @@ class gpsfFeedGenerator
         // Save the current currency that we're to use when generating the feed.
         //
         $this->currencyCode = (isset($_GET['currency_code'])) ? $_GET['currency_code'] : GPSF_CURRENCY;
+        if (!$currencies->is_set($this->currencyCode)) {
+            throw new RuntimeException('Select an installed feed currency.');
+        }
+        $requiredSettings = [
+            'flat rate' => ['FLAT_COST'],
+            'per item' => ['ITEM_COST', 'ITEM_HANDLING'],
+            'per weight unit' => ['PERWEIGHTUNIT_COST', 'PERWEIGHTUNIT_HANDLING'],
+            'table rate' => ['TABLE_MODE', 'TABLE_COST', 'TABLE_HANDLING'],
+            'zones' => ['ZONES_METHOD', 'ZONES_COST_' . GPSF_RATE_ZONE, 'ZONES_HANDLING_' . GPSF_RATE_ZONE],
+        ];
+        foreach ($requiredSettings[GPSF_SHIPPING_METHOD] ?? [] as $setting) {
+            if (!defined('MODULE_SHIPPING_' . $setting)) {
+                throw new RuntimeException('Install the selected shipping module or change the feed shipping method.');
+            }
+        }
         $this->currencyValue = $currencies->get_value($this->currencyCode);
 
         // -----
@@ -713,7 +738,10 @@ class gpsfFeedGenerator
 
         $this->xmlWriter->writeElement('link', HTTP_SERVER . DIR_WS_CATALOG);
         $this->xmlWriter->writeElement('description', $this->sanitizeXml(HOME_PAGE_META_DESCRIPTION));
-        fwrite($this->fp, $this->xmlWriter->flush(true));
+        $chunk = $this->xmlWriter->flush(true);
+        if ($chunk !== '' && fwrite($this->fp, $chunk) !== strlen($chunk)) {
+            throw new RuntimeException('Incomplete XML write.');
+        }
         fflush($this->fp);
 
         // -----
@@ -770,7 +798,7 @@ class gpsfFeedGenerator
 
         $negative_manufacturers = $this->getConfiguredIdList(GPSF_NEG_MANUFACTURERS);
         if ($negative_manufacturers !== '') {
-            $where .= ' AND p.manufacturers_id NOT IN (' . $negative_manufacturers . ')';
+            $where .= ' AND (p.manufacturers_id IS NULL OR p.manufacturers_id NOT IN (' . $negative_manufacturers . '))';
         }
 
         $positive_manufacturers = $this->getConfiguredIdList(GPSF_POS_MANUFACTURERS);
@@ -809,14 +837,14 @@ class gpsfFeedGenerator
         // -----
         // Set the feed's default "Google Product Category".
         //
-        $this->defaultGoogleProductCategory = (GPSF_DEFAULT_PRODUCT_CATEGORY === '') ? false : $this->sanitizeXml(GPSF_DEFAULT_PRODUCT_CATEGORY);
+        $this->defaultGoogleProductCategory = (GPSF_DEFAULT_PRODUCT_CATEGORY === '') ? false : gpsf_decode_product_type(GPSF_DEFAULT_PRODUCT_CATEGORY);
     }
 
     protected function getConfiguredIdList($configured_ids): string
     {
         $ids = array_filter(
             array_map('intval', preg_split('/\s*,\s*/', trim((string)$configured_ids), -1, PREG_SPLIT_NO_EMPTY)),
-            static fn ($id) => $id > 0
+            static function ($id) { return $id > 0; }
         );
 
         return implode(',', array_values(array_unique($ids)));
@@ -938,7 +966,7 @@ class gpsfFeedGenerator
 
         if (GPSF_META_TITLE === 'true') {
             $additional_fields .= ', mtpd.metatags_title';
-            $additional_tables .= ' LEFT JOIN ' . TABLE_META_TAGS_PRODUCTS_DESCRIPTION . ' mtpd ON (p.products_id = mtpd.products_id) ';
+            $additional_tables .= ' LEFT JOIN ' . TABLE_META_TAGS_PRODUCTS_DESCRIPTION . ' mtpd ON (p.products_id = mtpd.products_id AND mtpd.language_id = ' . (int)$_SESSION['languages_id'] . ') ';
         }
 
         if (GPSF_INCLUDE_MIN_QUANTITY === 'true') {
@@ -1171,8 +1199,8 @@ class gpsfFeedGenerator
         }
 
         $image_pathinfo = pathinfo($products_image);
-        $products_image_extension = '.' . $image_pathinfo['extension'];
-        $products_image_base = $image_pathinfo['basename'];
+        $products_image_extension = isset($image_pathinfo['extension']) ? '.' . $image_pathinfo['extension'] : '';
+        $products_image_base = ($image_pathinfo['dirname'] === '.' ? '' : $image_pathinfo['dirname'] . '/') . $image_pathinfo['filename'];
         $products_image_medium = $products_image_base . IMAGE_SUFFIX_MEDIUM . $products_image_extension;
         $products_image_large = $products_image_base . IMAGE_SUFFIX_LARGE . $products_image_extension;
 
@@ -1356,13 +1384,13 @@ protected function getCategoryInfo($master_categories_id): array
                 }
                 $this->xmlWriter->writeElement('g:price', $this->formatPriceElement($shipping_rate));
 
+                $this->xmlWriter->endElement();  //- END g:shipping
                 if (GPSF_SHIPPING_LABEL === 'categories') {
                     $this->xmlWriter->writeElement('g:shipping_label', $product['master_categories_id']);
                 } else {
                     $this->xmlWriter->writeElement('g:shipping_label', $product['products_id']);
                 }
 
-                $this->xmlWriter->endElement();  //- END g:shipping
             }
 
         }
@@ -1392,18 +1420,18 @@ protected function getCategoryInfo($master_categories_id): array
         $attributes = [];
         foreach ($attributes_info as $next_att) {
             $variant_key = strtolower($next_att['products_options_name']);
-            if ($this->isStringInArray($variant_key, $this->attributeVariants) === false) {
+            $variant_key = $this->matchingVariant($variant_key);
+            if ($variant_key === false) {
                 continue;
             }
 
             // check that we haven't already processed an option for this variant and that the option isn't a
             // default value like please choose or please select (obviously this has limitations)
-            $options_name = str_replace(' ', '_', $variant_key);
+            $options_name = str_replace(' ', '_', $variant_key === 'colour' ? 'color' : $variant_key);
             if (array_key_exists($options_name, $attributes) || $this->isStringInArray(strtolower($next_att['products_options_values_name']), ['choose', 'please select']) !== false) {
                 continue;
             }
 
-            $options_name = ($options_name === 'colour') ? 'color' : $options_name;
             $attributes[$options_name] = strtolower($this->sanitizeXml($next_att['products_options_values_name']));
         }
         return $attributes;
@@ -1505,7 +1533,7 @@ protected function getCategoryInfo($master_categories_id): array
         }
 
         if (strpos($this->identifiersList, '{mpn}') === false) {
-            if ($product['products_model'] !== '') {
+            if (trim((string)$product['products_model']) !== '') {
                 $unique_identifiers++;
                 $this->xmlWriter->writeElement('g:mpn', $this->sanitizeXml($product['products_model']));
             }
@@ -1531,7 +1559,7 @@ protected function getCategoryInfo($master_categories_id): array
 
         $google_product_category = false;
         if (!empty($product['gpsf_google_product_category'])) {
-            $google_product_category = $this->sanitizeXml($product['gpsf_google_product_category']);
+            $google_product_category = (string)$product['gpsf_google_product_category'];
         } elseif ($this->defaultGoogleProductCategory !== false) {
             $google_product_category = $this->defaultGoogleProductCategory;
         }
@@ -1667,7 +1695,10 @@ protected function getCategoryInfo($master_categories_id): array
             });
             $this->xmlWriter->export($this->fp);
         } else {
-            fwrite($this->fp, $this->xmlWriter->flush(true));
+            $chunk = $this->xmlWriter->flush(true);
+            if ($chunk !== '' && fwrite($this->fp, $chunk) !== strlen($chunk)) {
+                throw new RuntimeException('Incomplete XML write.');
+            }
             fflush($this->fp);
         }
 
@@ -1853,17 +1884,24 @@ protected function getCategoryInfo($master_categories_id): array
        return ((float)$usec + (float)$sec);
     }
 
-    // returns the array key of first needle in needles found or false
-    // offset skips the first X number of elements in the array or the first X characters in a string
-    protected function isStringInArray(string $find_string, array $values): bool
+    private function matchingVariant(string $name)
     {
-        $string_to_find = '@\b' . $find_string . '\b@i';
-        foreach ($values as $key => $value) {
-            if (preg_match($string_to_find, $value) === 1) {
+        $match = false;
+        foreach ($this->attributeVariants as $word) {
+            if (strlen($word) > strlen((string)$match) && $this->isStringInArray($name, [$word])) {
+                $match = $word;
+            }
+        }
+        return $match;
+    }
+
+    protected function isStringInArray(string $text, array $values): bool
+    {
+        foreach ($values as $word) {
+            if (preg_match('/\b' . preg_quote($word, '/') . '\b/i', $text) === 1) {
                 return true;
             }
         }
-        // we should only get here if nothing was returned
         return false;
     }
 
