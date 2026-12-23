@@ -17,6 +17,8 @@
  * @version $Id: google_product_search.php 20 2012-09-21 21:22:20Z numinix $
  */
 require 'includes/application_top.php';
+// Complete missing page labels after the store's translations have loaded.
+require_once __DIR__ . '/includes/languages/english/gpsf_admin.php';
 
 if (isset($_GET['action']) && $_GET['action'] === 'install_product_field') {
     $fieldDefinitions = [
@@ -65,7 +67,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'install_custom_product_field'
     $columnIsValid = preg_match('/^[a-z][a-z0-9_]{0,63}$/', $column) === 1
         && stripos($column, 'xml') !== 0;
 
-    if ($columnIsValid && $sniffer->field_exists(TABLE_PRODUCTS, $column)
+    if ($tokenIsValid && $columnIsValid && !gpsf_column_available($column)
         && (!defined($configurationKey) || constant($configurationKey) !== $column)) {
         $messageStack->add_session('Choose a new column name. Existing product columns cannot be claimed.', 'error');
     } elseif (!$tokenIsValid || $slot < 1 || $slot > 5 || !$columnIsValid) {
@@ -80,7 +82,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'install_custom_product_field'
         if (!$sniffer->field_exists(TABLE_PRODUCTS, $column)) {
             $db->Execute(
                 'ALTER TABLE ' . TABLE_PRODUCTS .
-                ' ADD COLUMN `' . $column . "` VARCHAR(255) NOT NULL DEFAULT ''"
+                ' ADD COLUMN `' . $column . "` VARCHAR(255) NOT NULL DEFAULT '' COMMENT 'PRO-Webs GPSF custom field'"
             );
             zen_record_admin_activity('Installed custom Google feed product field ' . $column . '.', 'info');
         }

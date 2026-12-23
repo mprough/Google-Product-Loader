@@ -47,6 +47,9 @@ class zcObserverGpsfProductFields extends base
     {
         global $sniffer;
 
+        // The active language has first choice of menu labels.
+        require_once dirname(__DIR__, 2) . '/languages/english/extra_definitions/gpsf_admin_extra_definitions.php';
+
         if (
             isset($sniffer)
             && $sniffer->field_exists(TABLE_PRODUCTS, 'products_country_of_origin')
@@ -103,7 +106,9 @@ class zcObserverGpsfProductFields extends base
     protected function addProductInputs($productInfo, &$extraInputs)
     {
         foreach ($this->getInstalledFields() as $column => $definition) {
-            $value = $this->postedField($column) ?? $productInfo->{$column} ?? '';
+            // Back can populate the product object from the same malformed form.
+            $original = $productInfo->{$column} ?? null;
+            $value = $this->postedField($column) ?? (is_scalar($original) ? (string)$original : '');
             if (isset($definition['options'])) {
                 $options = [];
                 foreach ($definition['options'] as $option) {

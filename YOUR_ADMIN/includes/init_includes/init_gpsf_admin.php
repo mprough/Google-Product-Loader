@@ -4,13 +4,13 @@
 // Copyright 2023-2026, https://vinosdefrutastropicales.com
 // Modifications Copyright 2026 PRO-Webs, Inc. (Melanie Prough), https://PRO-Webs.net
 //
-// Last updated: PRO-Webs Merchant Feed Builder v1.0.23
+// Last updated: PRO-Webs Merchant Feed Builder v1.0.24
 //
 if (!defined('IS_ADMIN_FLAG')) {
     die('Illegal Access');
 }
 
-define('RHS_GPSF_CURRENT_VERSION', '1.0.23');
+define('RHS_GPSF_CURRENT_VERSION', '1.0.24');
 
 // Check the native configuration form before Zen Cart writes its settings.
 // Single-edit pages and both generations of Save All use different field names.
@@ -39,7 +39,7 @@ if (!empty($_SESSION['admin_id']) && ($_GET['cmd'] ?? '') === 'configuration'
                 continue;
             }
             if ($gpsfColumn === null || !preg_match('/^[a-z][a-z0-9_]{0,63}$/D', $gpsfColumn)
-                || str_starts_with($gpsfColumn, 'xml') || $sniffer->field_exists(TABLE_PRODUCTS, $gpsfColumn)) {
+                || str_starts_with($gpsfColumn, 'xml') || !gpsf_column_available($gpsfColumn)) {
                 $messageStack->add_session('Choose a new custom field name. Existing product columns cannot be claimed. No changes saved.', 'error');
                 zen_redirect(zen_href_link(FILENAME_CONFIGURATION, 'gID=' . (int)$gpsfSlot['configuration_group_id']));
             }

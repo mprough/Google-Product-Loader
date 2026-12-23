@@ -9,12 +9,6 @@ if (!defined('IS_ADMIN_FLAG') || IS_ADMIN_FLAG !== true) {
     die('Illegal Access');
 }
 
-if (!defined('BOX_GPSF')) {
-    define('BOX_GPSF', 'PRO-Webs Merchant Feed Builder');
-}
-if (!defined('BOX_CONFIGURATION_GPSF')) {
-    define('BOX_CONFIGURATION_GPSF', 'PRO-Webs Merchant Feed Builder');
-}
 if (!defined('FILENAME_GPSF_ADMIN')) {
     define('FILENAME_GPSF_ADMIN', 'gpsf_admin');
 }

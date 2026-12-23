@@ -25,6 +25,7 @@ jobs:
         run: find . -type f -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: Run regression checks
         run: php tests/regression.php
+      - run: php tests/product-roundtrip.php
       - run: python3 tests/check_configuration_reference.py
   upgrade:
     runs-on: ubuntu-latest
@@ -58,6 +59,10 @@ jobs:
           php tests/upgrade.php current
           php tests/upgrade.php reset
           unzip -p dist/PRO-Webs-Merchant-Feed-Builder-v1.0.22.zip YOUR_ADMIN/includes/init_includes/init_gpsf_admin.php > /tmp/mfb-previous.php
+          php tests/upgrade.php previous
+          php tests/upgrade.php current
+          php tests/upgrade.php reset
+          unzip -p dist/PRO-Webs-Merchant-Feed-Builder-v1.0.23.zip YOUR_ADMIN/includes/init_includes/init_gpsf_admin.php > /tmp/mfb-previous.php
           php tests/upgrade.php previous
           php tests/upgrade.php current
           php tests/upgrade.php reset

@@ -166,6 +166,42 @@ function gpsf_product_category_column_control($column, $key = ''): string
         '">' . $buttonLabel . '</a>';
 }
 
+// Reuse only fields we created. Column comments survive slot changes and uninstall.
+function gpsf_column_available(string $column): bool
+{
+    global $db, $sniffer;
+    if (!preg_match('/^[a-z][a-z0-9_]{0,63}$/D', $column) || str_starts_with($column, 'xml')) {
+        return false;
+    }
+    if (!$sniffer->field_exists(TABLE_PRODUCTS, $column)) {
+        return true;
+    }
+
+    $metadata = $db->Execute(
+        "SELECT COLUMN_COMMENT AS field_origin FROM information_schema.COLUMNS
+          WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '" . zen_db_input(TABLE_PRODUCTS) . "'
+            AND COLUMN_NAME = '$column' AND DATA_TYPE = 'varchar'
+            AND CHARACTER_MAXIMUM_LENGTH = 255 AND IS_NULLABLE = 'NO'
+            AND EXTRA = '' LIMIT 1"
+    );
+    if ($metadata->EOF) {
+        return false;
+    }
+    $origin = $metadata->fields['field_origin'];
+    if ($origin !== '' || !defined('TABLE_ADMIN_ACTIVITY_LOG')) {
+        return $origin === 'PRO-Webs GPSF custom field';
+    }
+
+    // Older installers logged the exact field name when adding a column.
+    $creation = $db->Execute(
+        "SELECT log_id FROM " . TABLE_ADMIN_ACTIVITY_LOG . "
+          WHERE page_accessed = 'gpsf_admin.php'
+            AND BINARY logmessage = 'Installed custom Google feed product field $column.'
+          LIMIT 1"
+    );
+    return !$creation->EOF;
+}
+
 function gpsf_custom_product_field_install_control($slot, $column, $key = ''): string
 {
     global $sniffer;

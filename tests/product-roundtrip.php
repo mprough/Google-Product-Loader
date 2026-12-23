@@ -37,6 +37,16 @@ foreach (['', '0', 'Cotton & "Linen" > Silk', "Men's Black & White"] as $text) {
     $_POST['products_material'] = htmlspecialchars(htmlspecialchars($text, ENT_QUOTES), ENT_QUOTES);
     verify((new EditorFixture())->roundTrip('old') === $text && $stored['products_material'] === $text, 'Preview Back and Update must agree');
 }
+// The product object can carry the same invalid type as the submitted field.
+foreach ([['bad'], [['nested']], new stdClass()] as $bad) {
+    $_POST['products_material'] = $bad;
+    unset($stored);
+    verify((new EditorFixture())->roundTrip($bad) === '' && !isset($stored), 'Non-text field ignored');
+    verify((new EditorFixture())->roundTrip('kept') === 'kept' && !isset($stored), 'Valid stored value preserved');
+}
+define('GPSF_MAX_PRODUCTS_TEXT', 'Maximale Artikel');
+require dirname(__DIR__) . '/YOUR_ADMIN/includes/languages/english/gpsf_admin.php';
+verify(GPSF_MAX_PRODUCTS_TEXT === 'Maximale Artikel' && GPSF_BUTTON_GENERATE_FEED === 'Generate Feed', 'Partial translation');
 $db = new class {
     public function Execute($query) {
         $out = [];

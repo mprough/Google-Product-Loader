@@ -91,7 +91,7 @@ $checks = [
     'excluded categories use category assignments' => str_contains($generator, 'gpsf_pc_exclude.categories_id IN'),
     'master category is no longer the category filter' => !str_contains($generator, 'p.master_categories_id IN ('),
     'query exclusions are diagnosed' => str_contains($generator, 'Initial query exclusion - '),
-    'release version is 1.0.23' => str_contains($installer, "RHS_GPSF_CURRENT_VERSION', '1.0.23"),
+    'release version is 1.0.24' => str_contains($installer, "RHS_GPSF_CURRENT_VERSION', '1.0.24"),
     'admin displays legacy and plain product types with one layer of HTML escaping' => $adminField === $adminPlainField
         && str_contains($adminField, 'name="configuration[cfg_58]" value="Toys &amp; Games &gt; Toys &gt; Québec"'),
     'XML product type parses as plain text' => (string)$productTypeXml->item->children('g', true)->product_type === $expectedProductType,
@@ -112,6 +112,30 @@ $checks = [
     'TXT repeated video links are comma separated' => str_contains($feedOutput, 'video_link')
         && str_contains($feedOutput, 'https://youtu.be/example-one,https://example.com/example-two.mp4'),
 ];
+
+define('TABLE_PRODUCTS', 'store_products');
+define('TABLE_ADMIN_ACTIVITY_LOG', 'store_admin_activity_log');
+function zen_db_input($value) { return $value; }
+$sniffer = new class {
+    public function field_exists($table, $name) { return $name !== 'new_field'; }
+};
+$db = new class {
+    public function Execute($query) {
+        if (str_contains($query, 'information_schema.COLUMNS')) {
+            $comment = str_contains($query, "'owned_field'") ? 'PRO-Webs GPSF custom field' : '';
+            return (object)['EOF' => false, 'fields' => ['field_origin' => $comment]];
+        }
+        $logged = str_contains($query, "page_accessed = 'gpsf_admin.php'")
+            && str_contains($query, "'Installed custom Google feed product field legacy_field.'");
+        return (object)['EOF' => !$logged];
+    }
+};
+$checks['new custom fields are available'] = gpsf_column_available('new_field');
+$checks['marked fields can be restored'] = gpsf_column_available('owned_field');
+$checks['legacy fields require installation evidence'] = gpsf_column_available('legacy_field')
+    && !gpsf_column_available('unknown_field');
+$checks['invalid field names are refused'] = !gpsf_column_available('xml_feed')
+    && !gpsf_column_available('bad-field');
 
 $failed = false;
 foreach ($checks as $description => $passed) {

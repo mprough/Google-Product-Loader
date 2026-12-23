@@ -1,6 +1,6 @@
-# PRO-Webs Merchant Feed Builder for Zen Cart v1.0.23
+# PRO-Webs Merchant Feed Builder for Zen Cart v1.0.24
 
-[Zen Cart Plugins Library](https://www.zen-cart.com/plugins/pro-webs-merchant-feed-builder-1)
+[Zen Cart Plugins Library, plugin 3093](https://www.zen-cart.com/plugins/pro-webs-merchant-feed-builder)
 
 Build Google Merchant Center XML and TXT feeds from your Zen Cart catalog. This is the in-place successor to Google Product Search Feeder II (Reimagined), previously distributed as Google Product Loader. It retains the original feeder's credits and GPL license.
 
@@ -12,6 +12,7 @@ Do not uninstall the old feeder or run uninstall.sql. Back up your store, then f
 
 Compare the following files against the previous GPSF II package before upgrading. Back up and move aside only copies installed by that feeder. Keep shared or customized files until you have checked their other dependencies. Replace YOUR_ADMIN with your actual admin directory.
 
+- `YOUR_ADMIN/copy_google_search_configuration.php`
 - `YOUR_ADMIN/includes/languages/english/lang.gpsf_admin.php`
 - `YOUR_ADMIN/includes/languages/english/extra_definitions/lang.gpsf_admin_extra_definitions.php`
 - `YOUR_ADMIN/includes/functions/extra_functions/zen_config.php`
@@ -48,7 +49,7 @@ New installs and upgrades with an empty Security Key receive a random 32-charact
 2. Rename the package's `YOUR_ADMIN` directory to match the store's admin directory.
 3. Upload the renamed admin folder, includes, feed and gpsf_main_controller.php to the store root. Keep docs, extras, README and LICENSE off the web server. Make sure both the catalog-side generator files and admin files are updated.
 4. Sign out of Zen Cart admin, then sign back in. The feeder's non-destructive database upgrade runs during admin initialization.
-5. Open **Configuration > PRO-Webs Merchant Feed Builder** and confirm that the installed Merchant Feed Builder version is `1.0.23`.
+5. Open **Configuration > PRO-Webs Merchant Feed Builder** and confirm that the installed Merchant Feed Builder version is `1.0.24`.
 
 The database retains the original `Google Product Search Feeder II` configuration-group identity for upgrade and rollback compatibility. The admin menus use the `PRO-Webs Merchant Feed Builder` label.
 
@@ -138,6 +139,8 @@ YouTube URLs and direct links to supported video files can be used. A link from 
 XML feeds repeat `<g:video_link>` for each URL. TXT feeds place the URLs in the `video_link` column separated by commas.
 
 ### Configurable custom product fields
+
+To reuse a field, clear the old slot and save. Enter the same name in any empty slot and save again. New custom columns carry an ownership marker that survives uninstall and reinstall. For older columns, the feeder checks the original installation entry in the Zen Cart admin activity log. If the log has been purged and ownership cannot be verified, use a new column and have your developer migrate the data after a backup. Unrelated product columns remain protected.
 
 Reimagined Release v1.0.5 and later provide five blank custom product-field slots. Enter a lowercase database and feed column name with no spaces, such as `vehicle_type`, and click **Install**. The installer creates that exact column in the products table, adds a **Google Feed Vehicle Type** entry to the admin product page, and exports populated values under the `vehicle_type` feed heading. Blank slots and blank product values are not exported.
 
@@ -251,6 +254,10 @@ Stop scheduled runs and wait for active feeds to finish. Back up the database an
 Remove generated XML, TXT, gzip, lock and hidden status files belonging to this feed from the configured output directory. Then run docs/gpsf/uninstall.sql using Tools > Install SQL Patches. When running SQL directly, apply your table prefix first. Sign back in and confirm both menu entries and the settings are gone. Product columns and their data are intentionally retained.
 
 ## Version history
+
+### PRO-Webs Merchant Feed Builder v1.0.24, 2026-12-23
+
+Added English fallback for missing Tools page labels and preserved translated menu names. Improved product form handling for malformed field values. Restored reuse of verified custom columns without deleting their product data.
 
 ### PRO-Webs Merchant Feed Builder v1.0.23, 2026-12-23
 
@@ -412,7 +419,7 @@ Secured feed deletion and generator access. Fixed repeated product edits, catego
 - [GPSF Wiki](https://github.com/lat9/gpsf/wiki)
 - [Google Merchant Center product data specification](https://support.google.com/merchants/answer/6324350?hl=en&ref_topic=6324338)
 - [Zen Cart support thread](https://www.zen-cart.com/threads/207581)
-- [Zen Cart plugin download](https://www.zen-cart.com/plugins/pro-webs-merchant-feed-builder-1)
+- [Zen Cart plugin download](https://www.zen-cart.com/plugins/pro-webs-merchant-feed-builder)
 
 For free support and bug reports, use the [support thread](https://www.zen-cart.com/threads/207581). Report security concerns privately through the [PRO-Webs helpdesk](https://prowebsinc.zohodesk.com/portal/en/newticket). Free distribution is provided without warranty. Installation, configuration and customization are not included.
 
@@ -420,6 +427,6 @@ For free support and bug reports, use the [support thread](https://www.zen-cart.
 
 - Original Google Merchant Center Feeder by Numinix
 - Red Headed Stepchild of Zen Cart® Google Product Search Feeder II update by lat9, with contributions from torvista, proseLA and other community members
-- Reimagined Releases v1.0.0-v1.0.23 developed by [PRO-Webs, Inc.](https://PRO-Webs.net), Melanie Prough
+- Reimagined Releases v1.0.0-v1.0.24 developed by [PRO-Webs, Inc.](https://PRO-Webs.net), Melanie Prough
 
 Zen Cart&reg; is a registered trademark of Zen Ventures, LLC. Google and Google Merchant Center are trademarks of Google LLC.
