@@ -86,10 +86,24 @@ class zcObserverGpsfProductFields extends base
         }
     }
 
+    // Preview posts escaped hidden inputs. Rebuild the editable value once for
+    // both Back and Update, without decoding a plain value read from storage.
+    private function postedField(string $column): ?string
+    {
+        if (!is_string($_POST[$column] ?? null)) {
+            return null;
+        }
+        $posted = filter_input(INPUT_POST, $column, FILTER_UNSAFE_RAW, FILTER_REQUIRE_SCALAR);
+        if (!is_string($posted)) {
+            $posted = htmlspecialchars_decode($_POST[$column], ENT_QUOTES);
+        }
+        return htmlspecialchars_decode($posted, ENT_QUOTES);
+    }
+
     protected function addProductInputs($productInfo, &$extraInputs)
     {
         foreach ($this->getInstalledFields() as $column => $definition) {
-            $value = $productInfo->{$column} ?? '';
+            $value = $this->postedField($column) ?? $productInfo->{$column} ?? '';
             if (isset($definition['options'])) {
                 $options = [];
                 foreach ($definition['options'] as $option) {
@@ -144,11 +158,7 @@ class zcObserverGpsfProductFields extends base
             if (!is_string($_POST[$column] ?? null)) {
                 continue;
             }
-            // Read the original scalar only for an installed field. Zen Cart has already escaped $_POST.
-            $raw = filter_input(INPUT_POST, $column, FILTER_UNSAFE_RAW);
-            // Product preview carries one escaped layer in its hidden fields.
-            $submitted = is_string($raw) ? $raw : htmlspecialchars_decode($_POST[$column], ENT_QUOTES);
-            $value = trim(htmlspecialchars_decode($submitted, ENT_QUOTES));
+            $value = trim($this->postedField($column));
             if (!empty($definition['textarea'])) {
                 $value = $this->normalizeVideoLinks($value);
             }

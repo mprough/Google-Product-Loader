@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PRO-Webs Merchant Feed Builder for Zen Cart, Release v1.0.22</title>
+<title>PRO-Webs Merchant Feed Builder for Zen Cart, Release v1.0.23</title>
 <style>
 a, a:active,
 a:visited {
@@ -72,15 +72,15 @@ img {
 
 <body>
     <h1>PRO-Webs Merchant Feed Builder for Zen Cart</h1>
-    <h3>Release v1.0.22</h3>
+    <h3>Release v1.0.23</h3>
     <p>Upgrade Google Product Search Feeder II (Reimagined) in place. Do not uninstall. Existing settings and cron URLs remain valid. Under Configuration, select a topic or search across all settings. Use Save All before leaving the page.</p>
     <p>Zen Cart 2.0.0 through 2.2.3. Use a PHP version compatible with your store. Zen Cart 2.2.0 and 2.3.0 were tested as alpha builds only. PHP 8.6 testing is for forward compatibility. Zen Cart 1.5.x is outside the supported range. In particular, 1.5.6 does not provide the product editor hooks needed for these fields.</p><p>New installs and upgrades with an empty Security Key receive a random 32-character key. Existing nonblank keys are retained. Confirm the key under Configuration and update scheduled requests that previously omitted it. Use HTTPS. Keep keys out of shared logs and screenshots. A blank key disables generation. Zen Cart can reject keys longer than 43 characters.</p>
     <p>Current Support Thread at Zen Cart Forums: <a href="https://www.zen-cart.com/threads/207581" target="_blank">https://www.zen-cart.com/threads/207581</a></p>
-    <p>Zen Cart Download Link: <a href="https://www.zen-cart.com/plugins/pro-webs-merchant-feed-builder" target="_blank">https://www.zen-cart.com/plugins/pro-webs-merchant-feed-builder</a></p>
+    <p>Zen Cart Download Link: <a href="https://www.zen-cart.com/plugins/pro-webs-merchant-feed-builder-1" target="_blank">https://www.zen-cart.com/plugins/pro-webs-merchant-feed-builder-1</a></p>
     <p>GitHub repository: <a href="https://github.com/mprough/Google-Product-Loader" target="_blank">https://github.com/mprough/Google-Product-Loader</a></p>
 
     <h2>Credits</h2>
-    <p>This plugin is based on the 2012-era <em>Google Merchant Center Feeder</em> Zen Cart plugin, provided by @numinix.</p>
+    <p>This plugin is based on the 2012-era <em>Google Merchant Center Feeder</em> Zen Cart plugin, provided by @numinix. Thanks to lat9, torvista and proseLA for their contributions to GPSF II.</p>
     <p>Reimagined Releases v1.0.0 through v1.0.18 were developed by <a href="https://PRO-Webs.net" target="_blank">PRO-Webs, Inc.</a>, Melanie Prough.</p>
 
     <h2>Purpose</h2>
@@ -92,6 +92,15 @@ img {
     </ul>
 
     <h2>Installation and Upgrade</h2>
+    <h3>Upgrading from GPSF II v1.1.0</h3>
+    <p>Compare the following files against the previous GPSF II package before upgrading. Back up and move aside only copies installed by that feeder. Keep shared or customized files until you have checked their other dependencies. Replace YOUR_ADMIN with your actual admin directory.</p>
+    <ul>
+        <li><code>YOUR_ADMIN/includes/languages/english/lang.gpsf_admin.php</code></li>
+        <li><code>YOUR_ADMIN/includes/languages/english/extra_definitions/lang.gpsf_admin_extra_definitions.php</code></li>
+        <li><code>YOUR_ADMIN/includes/functions/extra_functions/zen_config.php</code></li>
+        <li><code>includes/functions/extra_functions/zen_config.php</code></li>
+        <li><code>includes/languages/english/lang.gpsf_main_controller.php</code></li>
+    </ul>
     <p>Use the complete release package for new installations and upgrades.</p>
     <ol>
         <li><b>Back up the complete store database and files before installing or upgrading. Verify that the backup can be restored.</b></li>
@@ -219,6 +228,7 @@ img {
 
     <h2>Version History</h2>
     <ul>
+        <li>PRO-Webs Merchant Feed Builder v1.0.23, 2026-12-23. Preserve product fields through Preview, Back and Update. Avoid unrelated additional images when the main image has no extension. Distinguish Adult Size from adult content and skip text and file options. Reject existing product columns when saving a new custom field. Handle damaged product text and report feed failures without replacing the last good file.</li>
         <li>PRO-Webs Merchant Feed Builder v1.0.22, 2026-12-22. Secured feed deletion and generator access. Fixed repeated product edits, category encoding, country display, starting offsets, image selection, attribute matching, multilingual titles, excluded manufacturers and missing model IDs. Feeds are staged before publication. Compression retains the plain file. Updated support links and removal instructions.</li>
         <li>PRO-Webs Merchant Feed Builder v1.0.21, 2026-12-21. Added the PRO-Webs logo and helpdesk button to Tools and Configuration.</li>
         <li>PRO-Webs Merchant Feed Builder v1.0.20, 2026-12-21. Updated Tools, cleaned configuration titles, retired the legacy version and corrected JSON progress responses.</li>

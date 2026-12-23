@@ -91,7 +91,7 @@ $checks = [
     'excluded categories use category assignments' => str_contains($generator, 'gpsf_pc_exclude.categories_id IN'),
     'master category is no longer the category filter' => !str_contains($generator, 'p.master_categories_id IN ('),
     'query exclusions are diagnosed' => str_contains($generator, 'Initial query exclusion - '),
-    'release version is 1.0.22' => str_contains($installer, "RHS_GPSF_CURRENT_VERSION', '1.0.22"),
+    'release version is 1.0.23' => str_contains($installer, "RHS_GPSF_CURRENT_VERSION', '1.0.23"),
     'admin displays legacy and plain product types with one layer of HTML escaping' => $adminField === $adminPlainField
         && str_contains($adminField, 'name="configuration[cfg_58]" value="Toys &amp; Games &gt; Toys &gt; Québec"'),
     'XML product type parses as plain text' => (string)$productTypeXml->item->children('g', true)->product_type === $expectedProductType,

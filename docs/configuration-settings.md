@@ -1,6 +1,6 @@
 # Configuration settings reference
 
-This reference covers every setting shown under **Configuration > PRO-Webs Merchant Feed Builder** in version 1.0.22.
+This reference covers every setting shown under **Configuration > PRO-Webs Merchant Feed Builder** in version 1.0.23.
 
 The installation defaults and keys come from `YOUR_ADMIN/includes/init_includes/init_gpsf_admin.php`. Existing store values are preserved on upgrade. The version row is read only; optional product field controls describe columns rather than containing product values.
 

@@ -1139,8 +1139,13 @@ class gpsfFeedGenerator
 
         $image_pathinfo = pathinfo($products_image);
 
-        // prepare image name
-        $image_extension = '.' . $image_pathinfo['extension'];
+        // Only scan siblings with the same, nonempty suffix. An extensionless
+        // primary image is still eligible as the product's main image.
+        $suffix = $image_pathinfo['extension'] ?? '';
+        if ($suffix === '' || $image_pathinfo['filename'] === '' || strpbrk($products_image, '*?[]') !== false) {
+            return;
+        }
+        $image_extension = '.' . $suffix;
         $image_filename = $image_pathinfo['filename'];
 
         $image_directory = $image_pathinfo['dirname'];
@@ -1405,7 +1410,7 @@ protected function getCategoryInfo($master_categories_id): array
         global $db;
 
         $attributes_info = $db->Execute(
-            "SELECT po.products_options_name, pov.products_options_values_name
+            "SELECT po.products_options_name, po.products_options_type, pov.products_options_values_name
                FROM " . TABLE_PRODUCTS_ATTRIBUTES . " pa
                     INNER JOIN " . TABLE_PRODUCTS_OPTIONS_VALUES . " pov
                         ON pov.products_options_values_id = pa.options_values_id
@@ -1419,7 +1424,10 @@ protected function getCategoryInfo($master_categories_id): array
 
         $attributes = [];
         foreach ($attributes_info as $next_att) {
-            $variant_key = strtolower($next_att['products_options_name']);
+            if (in_array((int)$next_att['products_options_type'], [(int)PRODUCTS_OPTIONS_TYPE_TEXT, (int)PRODUCTS_OPTIONS_TYPE_FILE], true)) {
+                continue;
+            }
+            $variant_key = strtolower(trim($next_att['products_options_name']));
             $variant_key = $this->matchingVariant($variant_key);
             if ($variant_key === false) {
                 continue;
@@ -1432,7 +1440,11 @@ protected function getCategoryInfo($master_categories_id): array
                 continue;
             }
 
-            $attributes[$options_name] = strtolower($this->sanitizeXml($next_att['products_options_values_name']));
+            $attributeValue = strtolower(trim($this->sanitizeXml($next_att['products_options_values_name'])));
+            if ($options_name === 'adult' && !in_array($attributeValue, ['yes', 'no'], true)) {
+                continue;
+            }
+            $attributes[$options_name] = $attributeValue;
         }
         return $attributes;
     }
@@ -1608,6 +1620,9 @@ protected function getCategoryInfo($master_categories_id): array
     protected function sanitizeXml($str)
     {
         $str = $this->sanitizeString($str);
+        if (strcasecmp(CHARSET, 'UTF-8') === 0 && preg_match('//u', $str) !== 1) {
+            $str = json_decode(json_encode($str, JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR));
+        }
         if (GPSF_XML_SANITIZATION === 'false') {
             return $str;
         }
@@ -1888,6 +1903,10 @@ protected function getCategoryInfo($master_categories_id): array
     {
         $match = false;
         foreach ($this->attributeVariants as $word) {
+            // Adult Size describes a size, not a content classification.
+            if ($word === 'adult' && $name !== 'adult') {
+                continue;
+            }
             if (strlen($word) > strlen((string)$match) && $this->isStringInArray($name, [$word])) {
                 $match = $word;
             }

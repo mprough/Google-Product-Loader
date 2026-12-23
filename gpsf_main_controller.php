@@ -4,7 +4,7 @@
 // Copyright 2023-2026, https://vinosdefrutastropicales.com
 // Modifications Copyright 2026 PRO-Webs, Inc. (Melanie Prough), https://PRO-Webs.net
 //
-// Last updated: PRO-Webs Merchant Feed Builder v1.0.22
+// Last updated: PRO-Webs Merchant Feed Builder v1.0.23
 //
 /**
  * Based on
@@ -176,7 +176,7 @@ if (isset($_REQUEST['status']) && $_REQUEST['status'] === '1') {
 
 ob_start();
 echo '<html><body>';
-$reimaginedVersion = defined('RHS_GPSF_VERSION') ? RHS_GPSF_VERSION : '1.0.22';
+$reimaginedVersion = defined('RHS_GPSF_VERSION') ? RHS_GPSF_VERSION : '1.0.23';
 echo '<p>' . sprintf(TEXT_GPSF_STARTED, $reimaginedVersion) . '</p>';
 echo '<p>' . TEXT_GPSF_FILE_LOCATION . $outfile . '</p>';
 echo '<p>Processing: Feed - ' . ($feed === 'yes' ? 'Yes' : 'No') . '</p>';
@@ -345,7 +345,7 @@ if ($feed === 'yes') {
             throw new RuntimeException('Could not publish the feed.');
         }
 
-    } catch (RuntimeException $failure) {
+    } catch (Throwable $failure) {
         error_log('Merchant Feed Builder: ' . $failure->getMessage());
         if (!headers_sent()) {
             http_response_code(500);

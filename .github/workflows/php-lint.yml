@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php-version: ['8.0', '8.1', '8.2', '8.3', '8.4', '8.5']
+        php-version: ['8.0', '8.1', '8.2', '8.3', '8.4', '8.5', '8.6']
     steps:
       - uses: actions/checkout@v4
       - name: Set up PHP
@@ -54,6 +54,10 @@ jobs:
           php tests/upgrade.php current
           unzip -p dist/PRO-Webs-Merchant-Feed-Builder-v1.0.19.zip YOUR_ADMIN/includes/init_includes/init_gpsf_admin.php > /tmp/mfb-previous.php
           php tests/upgrade.php reset
+          php tests/upgrade.php previous
+          php tests/upgrade.php current
+          php tests/upgrade.php reset
+          unzip -p dist/PRO-Webs-Merchant-Feed-Builder-v1.0.22.zip YOUR_ADMIN/includes/init_includes/init_gpsf_admin.php > /tmp/mfb-previous.php
           php tests/upgrade.php previous
           php tests/upgrade.php current
           php tests/upgrade.php reset
