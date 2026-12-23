@@ -420,6 +420,6 @@ For free support and bug reports, use the [support thread](https://www.zen-cart.
 
 - Original Google Merchant Center Feeder by Numinix
 - Red Headed Stepchild of Zen Cart® Google Product Search Feeder II update by lat9, with contributions from torvista, proseLA and other community members
-- Reimagined Releases v1.0.0-v1.0.18 developed by [PRO-Webs, Inc.](https://PRO-Webs.net), Melanie Prough
+- Reimagined Releases v1.0.0-v1.0.23 developed by [PRO-Webs, Inc.](https://PRO-Webs.net), Melanie Prough
 
 Zen Cart&reg; is a registered trademark of Zen Ventures, LLC. Google and Google Merchant Center are trademarks of Google LLC.
