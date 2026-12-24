@@ -1,0 +1,856 @@
+--- a/YOUR_ADMIN/includes/functions/html_output.php
++++ b/YOUR_ADMIN/includes/functions/html_output.php
+@@ -54,7 +54,7 @@
+ 
+     // Add the session ID when moving from different HTTP and HTTPS servers, or when SID is defined
+     if ( ($add_session_id == true) && ($session_started == true) ) {
+-        if (defined('SID') && constant('SID') != '') {
++        if (PHP_VERSION_ID < 80400 && defined('SID') && constant('SID') != '') {
+             $link .= $separator . zen_output_string(constant('SID'));
+         }
+     }
+@@ -550,7 +550,7 @@
+   function zen_hide_session_id() {
+     global $session_started;
+ 
+-    if ( ($session_started == true) && defined('SID') && !empty(SID) ) {
++    if ( ($session_started == true) && PHP_VERSION_ID < 80400 && defined('SID') && !empty(SID) ) {
+       return zen_draw_hidden_field(zen_session_name(), zen_session_id());
+     }
+   }
+--- a/includes/classes/Customer.php
++++ b/includes/classes/Customer.php
+@@ -84,7 +84,7 @@
+         return $wholesale_info['wholesale_tier'];
+     }
+ 
+-    public function getData(string $element = null)
++    public function getData(?string $element = null)
+     {
+         if (empty($element)) {
+             return $this->data;
+@@ -120,7 +120,7 @@
+      * @param int|null $idToCheck
+      * @return bool
+      */
+-    public function isSameAsLoggedIn(int $idToCheck = null)
++    public function isSameAsLoggedIn(?int $idToCheck = null)
+     {
+         if (empty($idToCheck)) {
+             $idToCheck = $this->customer_id;
+@@ -237,7 +237,7 @@
+         return (bool)$in_guest_checkout;
+     }
+ 
+-    public function customerExistsInDatabase(int $customer_id = null): bool
++    public function customerExistsInDatabase(?int $customer_id = null): bool
+     {
+         global $db;
+ 
+@@ -515,7 +515,7 @@
+         return false;
+     }
+ 
+-    public function getAddressBookEntries(int $customer_id = null): object
++    public function getAddressBookEntries(?int $customer_id = null): object
+     {
+         global $db;
+ 
+@@ -535,7 +535,7 @@
+         return $db->Execute($sql);
+     }
+ 
+-    public function getNumberOfAddressBookEntries(int $customer_id = null): int
++    public function getNumberOfAddressBookEntries(?int $customer_id = null): int
+     {
+         if (empty($customer_id)) {
+             $customer_id = $this->customer_id;
+@@ -547,7 +547,7 @@
+         return count($this->getAddressBookEntries());
+     }
+ 
+-    public function getFormattedAddressBookList(int $customer_id = null): array
++    public function getFormattedAddressBookList(?int $customer_id = null): array
+     {
+         global $db;
+ 
+--- a/includes/classes/boxes.php
++++ b/includes/classes/boxes.php
+@@ -72,7 +72,7 @@
+ 
+     if ($direct_output == true) echo $tableBox_string;
+ 
+-    return $tableBox_string;
++    return;
+   }
+ }
+ 
+--- a/includes/classes/observers/auto.downloads_via_aws.php
++++ b/includes/classes/observers/auto.downloads_via_aws.php
+@@ -52,7 +52,7 @@
+     if ($this->aws_secret === 'MY_AMAZON_S3_SECRET_XXXXXXXXX' && defined('AMAZON_S3_ACCESS_SECRET')) $this->aws_secret = AMAZON_S3_ACCESS_SECRET;
+ 
+     // if not configured, then don't activate
+-    if ($this->aws_key === 'MY_AMAZON_S3_ACCESS_KEY' || $this->aws_key === '' || $this->aws_secret === '' || $this->aws_secret === 'MY_AMAZON_S3_SECRET_XXXXXXXXX') return false;
++    if ($this->aws_key === 'MY_AMAZON_S3_ACCESS_KEY' || $this->aws_key === '' || $this->aws_secret === '' || $this->aws_secret === 'MY_AMAZON_S3_SECRET_XXXXXXXXX') return;
+ 
+     // attach listener
+     $this->attach($this, array('NOTIFY_CHECK_DOWNLOAD_HANDLER', 'NOTIFY_DOWNLOAD_READY_TO_START', 'NOTIFY_MODULE_DOWNLOAD_TEMPLATE_DETAILS', 'NOTIFY_TEST_DOWNLOADABLE_FILE_EXISTS'));
+--- a/includes/classes/observers/auto.downloads_via_redirect.php
++++ b/includes/classes/observers/auto.downloads_via_redirect.php
+@@ -40,7 +40,7 @@
+   public function __construct()
+   {
+ 
+-    if (DOWNLOAD_BY_REDIRECT != 'true') return false;
++    if (DOWNLOAD_BY_REDIRECT != 'true') return;
+ 
+     $this->pubFolder = DIR_FS_DOWNLOAD_PUBLIC;
+     $this->wsPubFolder = HTTP_SERVER . DIR_WS_DOWNLOAD_PUBLIC;
+--- a/includes/classes/vendors/Mobile-Detect/src/Cache/CacheException.php
++++ b/includes/classes/vendors/Mobile-Detect/src/Cache/CacheException.php
+@@ -6,7 +6,7 @@
+ 
+ class CacheException extends \Exception
+ {
+-    public function __construct($message, $code = 0, \Throwable $previous = null)
++    public function __construct($message, $code = 0, ?\Throwable $previous = null)
+     {
+         // some code
+ 
+--- a/includes/classes/vendors/Mobile-Detect/src/MobileDetect.php
++++ b/includes/classes/vendors/Mobile-Detect/src/MobileDetect.php
+@@ -1025,7 +1025,7 @@
+      * Construct an instance of this class.
+      */
+     public function __construct(
+-        Cache $cache = null,
++        ?Cache $cache = null,
+         array $config = [],
+     ) {
+         // If no custom cache provided then use our own.
+--- a/includes/functions/functions_customers.php
++++ b/includes/functions/functions_customers.php
+@@ -31,7 +31,7 @@
+  * @param bool $check_session unused legacy param
+  * @return int
+  */
+-function zen_count_customer_orders(int $customer_id = null, $check_session = true): int
++function zen_count_customer_orders(?int $customer_id = null, $check_session = true): int
+ {
+     $customer = new Customer($customer_id);
+ 
+@@ -54,7 +54,7 @@
+  * @param int|null $customer_id
+  * @return array
+  */
+-function zen_get_customer_address_book_entries(int $customer_id = null): array
++function zen_get_customer_address_book_entries(?int $customer_id = null): array
+ {
+     $customer = new Customer($customer_id);
+ 
+@@ -94,7 +94,7 @@
+  * @return int
+  * @deprecated use Customer::getFormattedAddressBookList or zen_get_customer_address_book_entries()
+  */
+-function zen_count_customer_address_book_entries(int $customer_id = null, $check_session = true): int
++function zen_count_customer_address_book_entries(?int $customer_id = null, $check_session = true): int
+ {
+     return count(zen_get_customer_address_book_entries($customer_id));
+ }
+--- a/includes/functions/functions_strings.php
++++ b/includes/functions/functions_strings.php
+@@ -440,7 +440,7 @@
+  * @param string|null $fallback Value to return if failures occur
+  * @return string
+  */
+-function zen_get_translated_config_setting(string $config_key, string $lang_define_prefix = null, string $fallback = null): string
++function zen_get_translated_config_setting(string $config_key, ?string $lang_define_prefix = null, ?string $fallback = null): string
+ {
+     // Get current configuration_value for the specified key.
+     // It would already be defined as a constant at this point, so if not defined, then it's invalid, so we'll return the fallback.
+--- a/laravel/vendor/illuminate/collections/Arr.php
++++ b/laravel/vendor/illuminate/collections/Arr.php
+@@ -185,7 +185,7 @@
+      * @param  mixed  $default
+      * @return mixed
+      */
+-    public static function first($array, callable $callback = null, $default = null)
++    public static function first($array, ?callable $callback = null, $default = null)
+     {
+         if (is_null($callback)) {
+             if (empty($array)) {
+@@ -214,7 +214,7 @@
+      * @param  mixed  $default
+      * @return mixed
+      */
+-    public static function last($array, callable $callback = null, $default = null)
++    public static function last($array, ?callable $callback = null, $default = null)
+     {
+         if (is_null($callback)) {
+             return empty($array) ? value($default) : end($array);
+--- a/laravel/vendor/illuminate/collections/Collection.php
++++ b/laravel/vendor/illuminate/collections/Collection.php
+@@ -376,7 +376,7 @@
+      * @param  (callable(TValue, TKey): bool)|null  $callback
+      * @return static
+      */
+-    public function filter(callable $callback = null)
++    public function filter(?callable $callback = null)
+     {
+         if ($callback) {
+             return new static(Arr::where($this->items, $callback));
+@@ -394,7 +394,7 @@
+      * @param  TFirstDefault|(\Closure(): TFirstDefault)  $default
+      * @return TValue|TFirstDefault
+      */
+-    public function first(callable $callback = null, $default = null)
++    public function first(?callable $callback = null, $default = null)
+     {
+         return Arr::first($this->items, $callback, $default);
+     }
+@@ -738,7 +738,7 @@
+      * @param  TLastDefault|(\Closure(): TLastDefault)  $default
+      * @return TValue|TLastDefault
+      */
+-    public function last(callable $callback = null, $default = null)
++    public function last(?callable $callback = null, $default = null)
+     {
+         return Arr::last($this->items, $callback, $default);
+     }
+--- a/laravel/vendor/illuminate/collections/Enumerable.php
++++ b/laravel/vendor/illuminate/collections/Enumerable.php
+@@ -37,7 +37,7 @@
+      * @param  callable|null  $callback
+      * @return static
+      */
+-    public static function times($number, callable $callback = null);
++    public static function times($number, ?callable $callback = null);
+ 
+     /**
+      * Create a collection with the given range.
+@@ -295,7 +295,7 @@
+      * @param  (callable(TValue): bool)|null  $callback
+      * @return static
+      */
+-    public function filter(callable $callback = null);
++    public function filter(?callable $callback = null);
+ 
+     /**
+      * Apply the callback if the given "value" is (or resolves to) truthy.
+@@ -307,7 +307,7 @@
+      * @param  (callable($this): TWhenReturnType)|null  $default
+      * @return $this|TWhenReturnType
+      */
+-    public function when($value, callable $callback = null, callable $default = null);
++    public function when($value, ?callable $callback = null, ?callable $default = null);
+ 
+     /**
+      * Apply the callback if the collection is empty.
+@@ -318,7 +318,7 @@
+      * @param  (callable($this): TWhenEmptyReturnType)|null  $default
+      * @return $this|TWhenEmptyReturnType
+      */
+-    public function whenEmpty(callable $callback, callable $default = null);
++    public function whenEmpty(callable $callback, ?callable $default = null);
+ 
+     /**
+      * Apply the callback if the collection is not empty.
+@@ -329,7 +329,7 @@
+      * @param  (callable($this): TWhenNotEmptyReturnType)|null  $default
+      * @return $this|TWhenNotEmptyReturnType
+      */
+-    public function whenNotEmpty(callable $callback, callable $default = null);
++    public function whenNotEmpty(callable $callback, ?callable $default = null);
+ 
+     /**
+      * Apply the callback if the given "value" is (or resolves to) truthy.
+@@ -341,7 +341,7 @@
+      * @param  (callable($this): TUnlessReturnType)|null  $default
+      * @return $this|TUnlessReturnType
+      */
+-    public function unless($value, callable $callback, callable $default = null);
++    public function unless($value, callable $callback, ?callable $default = null);
+ 
+     /**
+      * Apply the callback unless the collection is empty.
+@@ -352,7 +352,7 @@
+      * @param  (callable($this): TUnlessEmptyReturnType)|null  $default
+      * @return $this|TUnlessEmptyReturnType
+      */
+-    public function unlessEmpty(callable $callback, callable $default = null);
++    public function unlessEmpty(callable $callback, ?callable $default = null);
+ 
+     /**
+      * Apply the callback unless the collection is not empty.
+@@ -363,7 +363,7 @@
+      * @param  (callable($this): TUnlessNotEmptyReturnType)|null  $default
+      * @return $this|TUnlessNotEmptyReturnType
+      */
+-    public function unlessNotEmpty(callable $callback, callable $default = null);
++    public function unlessNotEmpty(callable $callback, ?callable $default = null);
+ 
+     /**
+      * Filter items by the given key value pair.
+@@ -475,7 +475,7 @@
+      * @param  TFirstDefault|(\Closure(): TFirstDefault)  $default
+      * @return TValue|TFirstDefault
+      */
+-    public function first(callable $callback = null, $default = null);
++    public function first(?callable $callback = null, $default = null);
+ 
+     /**
+      * Get the first item by the given key value pair.
+@@ -617,7 +617,7 @@
+      * @param  TLastDefault|(\Closure(): TLastDefault)  $default
+      * @return TValue|TLastDefault
+      */
+-    public function last(callable $callback = null, $default = null);
++    public function last(?callable $callback = null, $default = null);
+ 
+     /**
+      * Run a map over each of the items.
+--- a/laravel/vendor/illuminate/collections/Traits/EnumeratesValues.php
++++ b/laravel/vendor/illuminate/collections/Traits/EnumeratesValues.php
+@@ -159,7 +159,7 @@
+      * @param  (callable(int): TTimesValue)|null  $callback
+      * @return static<int, TTimesValue>
+      */
+-    public static function times($number, callable $callback = null)
++    public static function times($number, ?callable $callback = null)
+     {
+         if ($number < 1) {
+             return new static;
+@@ -479,7 +479,7 @@
+      * @param  (callable($this): TWhenEmptyReturnType)|null  $default
+      * @return $this|TWhenEmptyReturnType
+      */
+-    public function whenEmpty(callable $callback, callable $default = null)
++    public function whenEmpty(callable $callback, ?callable $default = null)
+     {
+         return $this->when($this->isEmpty(), $callback, $default);
+     }
+@@ -493,7 +493,7 @@
+      * @param  (callable($this): TWhenNotEmptyReturnType)|null  $default
+      * @return $this|TWhenNotEmptyReturnType
+      */
+-    public function whenNotEmpty(callable $callback, callable $default = null)
++    public function whenNotEmpty(callable $callback, ?callable $default = null)
+     {
+         return $this->when($this->isNotEmpty(), $callback, $default);
+     }
+@@ -507,7 +507,7 @@
+      * @param  (callable($this): TUnlessEmptyReturnType)|null  $default
+      * @return $this|TUnlessEmptyReturnType
+      */
+-    public function unlessEmpty(callable $callback, callable $default = null)
++    public function unlessEmpty(callable $callback, ?callable $default = null)
+     {
+         return $this->whenNotEmpty($callback, $default);
+     }
+@@ -521,7 +521,7 @@
+      * @param  (callable($this): TUnlessNotEmptyReturnType)|null  $default
+      * @return $this|TUnlessNotEmptyReturnType
+      */
+-    public function unlessNotEmpty(callable $callback, callable $default = null)
++    public function unlessNotEmpty(callable $callback, ?callable $default = null)
+     {
+         return $this->whenEmpty($callback, $default);
+     }
+--- a/laravel/vendor/illuminate/conditionable/Traits/Conditionable.php
++++ b/laravel/vendor/illuminate/conditionable/Traits/Conditionable.php
+@@ -18,7 +18,7 @@
+      * @param  (callable($this, TWhenParameter): TWhenReturnType)|null  $default
+      * @return $this|TWhenReturnType
+      */
+-    public function when($value = null, callable $callback = null, callable $default = null)
++    public function when($value = null, ?callable $callback = null, ?callable $default = null)
+     {
+         $value = $value instanceof Closure ? $value($this) : $value;
+ 
+@@ -50,7 +50,7 @@
+      * @param  (callable($this, TUnlessParameter): TUnlessReturnType)|null  $default
+      * @return $this|TUnlessReturnType
+      */
+-    public function unless($value = null, callable $callback = null, callable $default = null)
++    public function unless($value = null, ?callable $callback = null, ?callable $default = null)
+     {
+         $value = $value instanceof Closure ? $value($this) : $value;
+ 
+--- a/laravel/vendor/illuminate/container/Container.php
++++ b/laravel/vendor/illuminate/container/Container.php
+@@ -1125,7 +1125,7 @@
+      * @param  \Closure|null  $callback
+      * @return void
+      */
+-    public function beforeResolving($abstract, Closure $callback = null)
++    public function beforeResolving($abstract, ?Closure $callback = null)
+     {
+         if (is_string($abstract)) {
+             $abstract = $this->getAlias($abstract);
+@@ -1145,7 +1145,7 @@
+      * @param  \Closure|null  $callback
+      * @return void
+      */
+-    public function resolving($abstract, Closure $callback = null)
++    public function resolving($abstract, ?Closure $callback = null)
+     {
+         if (is_string($abstract)) {
+             $abstract = $this->getAlias($abstract);
+@@ -1165,7 +1165,7 @@
+      * @param  \Closure|null  $callback
+      * @return void
+      */
+-    public function afterResolving($abstract, Closure $callback = null)
++    public function afterResolving($abstract, ?Closure $callback = null)
+     {
+         if (is_string($abstract)) {
+             $abstract = $this->getAlias($abstract);
+@@ -1404,7 +1404,7 @@
+      * @param  \Illuminate\Contracts\Container\Container|null  $container
+      * @return \Illuminate\Contracts\Container\Container|static
+      */
+-    public static function setInstance(ContainerContract $container = null)
++    public static function setInstance(?ContainerContract $container = null)
+     {
+         return static::$instance = $container;
+     }
+--- a/laravel/vendor/illuminate/contracts/Container/Container.php
++++ b/laravel/vendor/illuminate/contracts/Container/Container.php
+@@ -188,7 +188,7 @@
+      * @param  \Closure|null  $callback
+      * @return void
+      */
+-    public function beforeResolving($abstract, Closure $callback = null);
++    public function beforeResolving($abstract, ?Closure $callback = null);
+ 
+     /**
+      * Register a new resolving callback.
+@@ -197,7 +197,7 @@
+      * @param  \Closure|null  $callback
+      * @return void
+      */
+-    public function resolving($abstract, Closure $callback = null);
++    public function resolving($abstract, ?Closure $callback = null);
+ 
+     /**
+      * Register a new after resolving callback.
+@@ -206,5 +206,5 @@
+      * @param  \Closure|null  $callback
+      * @return void
+      */
+-    public function afterResolving($abstract, Closure $callback = null);
++    public function afterResolving($abstract, ?Closure $callback = null);
+ }
+--- a/laravel/vendor/illuminate/database/Capsule/Manager.php
++++ b/laravel/vendor/illuminate/database/Capsule/Manager.php
+@@ -27,7 +27,7 @@
+      * @param  \Illuminate\Container\Container|null  $container
+      * @return void
+      */
+-    public function __construct(Container $container = null)
++    public function __construct(?Container $container = null)
+     {
+         $this->setupContainer($container ?: new Container);
+ 
+--- a/laravel/vendor/illuminate/database/Eloquent/Builder.php
++++ b/laravel/vendor/illuminate/database/Eloquent/Builder.php
+@@ -196,7 +196,7 @@
+      * @param  array|null  $scopes
+      * @return $this
+      */
+-    public function withoutGlobalScopes(array $scopes = null)
++    public function withoutGlobalScopes(?array $scopes = null)
+     {
+         if (! is_array($scopes)) {
+             $scopes = array_keys($this->scopes);
+@@ -518,7 +518,7 @@
+      * @param  \Closure|null  $callback
+      * @return \Illuminate\Database\Eloquent\Model|\Illuminate\Database\Eloquent\Collection|static[]|static|mixed
+      */
+-    public function findOr($id, $columns = ['*'], Closure $callback = null)
++    public function findOr($id, $columns = ['*'], ?Closure $callback = null)
+     {
+         if ($columns instanceof Closure) {
+             $callback = $columns;
+@@ -605,7 +605,7 @@
+      * @param  \Closure|null  $callback
+      * @return \Illuminate\Database\Eloquent\Model|static|mixed
+      */
+-    public function firstOr($columns = ['*'], Closure $callback = null)
++    public function firstOr($columns = ['*'], ?Closure $callback = null)
+     {
+         if ($columns instanceof Closure) {
+             $callback = $columns;
+--- a/laravel/vendor/illuminate/database/Eloquent/Concerns/QueriesRelationships.php
++++ b/laravel/vendor/illuminate/database/Eloquent/Concerns/QueriesRelationships.php
+@@ -29,7 +29,7 @@
+      *
+      * @throws \RuntimeException
+      */
+-    public function has($relation, $operator = '>=', $count = 1, $boolean = 'and', Closure $callback = null)
++    public function has($relation, $operator = '>=', $count = 1, $boolean = 'and', ?Closure $callback = null)
+     {
+         if (is_string($relation)) {
+             if (str_contains($relation, '.')) {
+@@ -122,7 +122,7 @@
+      * @param  \Closure|null  $callback
+      * @return \Illuminate\Database\Eloquent\Builder|static
+      */
+-    public function doesntHave($relation, $boolean = 'and', Closure $callback = null)
++    public function doesntHave($relation, $boolean = 'and', ?Closure $callback = null)
+     {
+         return $this->has($relation, '<', 1, $boolean, $callback);
+     }
+@@ -147,7 +147,7 @@
+      * @param  int  $count
+      * @return \Illuminate\Database\Eloquent\Builder|static
+      */
+-    public function whereHas($relation, Closure $callback = null, $operator = '>=', $count = 1)
++    public function whereHas($relation, ?Closure $callback = null, $operator = '>=', $count = 1)
+     {
+         return $this->has($relation, $operator, $count, 'and', $callback);
+     }
+@@ -163,7 +163,7 @@
+      * @param  int  $count
+      * @return \Illuminate\Database\Eloquent\Builder|static
+      */
+-    public function withWhereHas($relation, Closure $callback = null, $operator = '>=', $count = 1)
++    public function withWhereHas($relation, ?Closure $callback = null, $operator = '>=', $count = 1)
+     {
+         return $this->whereHas(Str::before($relation, ':'), $callback, $operator, $count)
+             ->with($callback ? [$relation => fn ($query) => $callback($query)] : $relation);
+@@ -178,7 +178,7 @@
+      * @param  int  $count
+      * @return \Illuminate\Database\Eloquent\Builder|static
+      */
+-    public function orWhereHas($relation, Closure $callback = null, $operator = '>=', $count = 1)
++    public function orWhereHas($relation, ?Closure $callback = null, $operator = '>=', $count = 1)
+     {
+         return $this->has($relation, $operator, $count, 'or', $callback);
+     }
+@@ -190,7 +190,7 @@
+      * @param  \Closure|null  $callback
+      * @return \Illuminate\Database\Eloquent\Builder|static
+      */
+-    public function whereDoesntHave($relation, Closure $callback = null)
++    public function whereDoesntHave($relation, ?Closure $callback = null)
+     {
+         return $this->doesntHave($relation, 'and', $callback);
+     }
+@@ -202,7 +202,7 @@
+      * @param  \Closure|null  $callback
+      * @return \Illuminate\Database\Eloquent\Builder|static
+      */
+-    public function orWhereDoesntHave($relation, Closure $callback = null)
++    public function orWhereDoesntHave($relation, ?Closure $callback = null)
+     {
+         return $this->doesntHave($relation, 'or', $callback);
+     }
+@@ -218,7 +218,7 @@
+      * @param  \Closure|null  $callback
+      * @return \Illuminate\Database\Eloquent\Builder|static
+      */
+-    public function hasMorph($relation, $types, $operator = '>=', $count = 1, $boolean = 'and', Closure $callback = null)
++    public function hasMorph($relation, $types, $operator = '>=', $count = 1, $boolean = 'and', ?Closure $callback = null)
+     {
+         if (is_string($relation)) {
+             $relation = $this->getRelationWithoutConstraints($relation);
+@@ -297,7 +297,7 @@
+      * @param  \Closure|null  $callback
+      * @return \Illuminate\Database\Eloquent\Builder|static
+      */
+-    public function doesntHaveMorph($relation, $types, $boolean = 'and', Closure $callback = null)
++    public function doesntHaveMorph($relation, $types, $boolean = 'and', ?Closure $callback = null)
+     {
+         return $this->hasMorph($relation, $types, '<', 1, $boolean, $callback);
+     }
+@@ -324,7 +324,7 @@
+      * @param  int  $count
+      * @return \Illuminate\Database\Eloquent\Builder|static
+      */
+-    public function whereHasMorph($relation, $types, Closure $callback = null, $operator = '>=', $count = 1)
++    public function whereHasMorph($relation, $types, ?Closure $callback = null, $operator = '>=', $count = 1)
+     {
+         return $this->hasMorph($relation, $types, $operator, $count, 'and', $callback);
+     }
+@@ -339,7 +339,7 @@
+      * @param  int  $count
+      * @return \Illuminate\Database\Eloquent\Builder|static
+      */
+-    public function orWhereHasMorph($relation, $types, Closure $callback = null, $operator = '>=', $count = 1)
++    public function orWhereHasMorph($relation, $types, ?Closure $callback = null, $operator = '>=', $count = 1)
+     {
+         return $this->hasMorph($relation, $types, $operator, $count, 'or', $callback);
+     }
+@@ -352,7 +352,7 @@
+      * @param  \Closure|null  $callback
+      * @return \Illuminate\Database\Eloquent\Builder|static
+      */
+-    public function whereDoesntHaveMorph($relation, $types, Closure $callback = null)
++    public function whereDoesntHaveMorph($relation, $types, ?Closure $callback = null)
+     {
+         return $this->doesntHaveMorph($relation, $types, 'and', $callback);
+     }
+@@ -365,7 +365,7 @@
+      * @param  \Closure|null  $callback
+      * @return \Illuminate\Database\Eloquent\Builder|static
+      */
+-    public function orWhereDoesntHaveMorph($relation, $types, Closure $callback = null)
++    public function orWhereDoesntHaveMorph($relation, $types, ?Closure $callback = null)
+     {
+         return $this->doesntHaveMorph($relation, $types, 'or', $callback);
+     }
+--- a/laravel/vendor/illuminate/database/Eloquent/Model.php
++++ b/laravel/vendor/illuminate/database/Eloquent/Model.php
+@@ -1714,7 +1714,7 @@
+      * @param  array|null  $except
+      * @return static
+      */
+-    public function replicate(array $except = null)
++    public function replicate(?array $except = null)
+     {
+         $defaults = array_values(array_filter([
+             $this->getKeyName(),
+@@ -1741,7 +1741,7 @@
+      * @param  array|null  $except
+      * @return static
+      */
+-    public function replicateQuietly(array $except = null)
++    public function replicateQuietly(?array $except = null)
+     {
+         return static::withoutEvents(fn () => $this->replicate($except));
+     }
+--- a/laravel/vendor/illuminate/database/MySqlConnection.php
++++ b/laravel/vendor/illuminate/database/MySqlConnection.php
+@@ -64,7 +64,7 @@
+      * @param  callable|null  $processFactory
+      * @return \Illuminate\Database\Schema\MySqlSchemaState
+      */
+-    public function getSchemaState(Filesystem $files = null, callable $processFactory = null)
++    public function getSchemaState(?Filesystem $files = null, ?callable $processFactory = null)
+     {
+         return new MySqlSchemaState($this, $files, $processFactory);
+     }
+--- a/laravel/vendor/illuminate/database/Query/Builder.php
++++ b/laravel/vendor/illuminate/database/Query/Builder.php
+@@ -237,8 +237,8 @@
+      * @return void
+      */
+     public function __construct(ConnectionInterface $connection,
+-                                Grammar $grammar = null,
+-                                Processor $processor = null)
++                                ?Grammar $grammar = null,
++                                ?Processor $processor = null)
+     {
+         $this->connection = $connection;
+         $this->grammar = $grammar ?: $connection->getQueryGrammar();
+@@ -2624,7 +2624,7 @@
+      * @param  \Closure|null  $callback
+      * @return mixed|static
+      */
+-    public function findOr($id, $columns = ['*'], Closure $callback = null)
++    public function findOr($id, $columns = ['*'], ?Closure $callback = null)
+     {
+         if ($columns instanceof Closure) {
+             $callback = $columns;
+--- a/laravel/vendor/illuminate/events/Dispatcher.php
++++ b/laravel/vendor/illuminate/events/Dispatcher.php
+@@ -62,7 +62,7 @@
+      * @param  \Illuminate\Contracts\Container\Container|null  $container
+      * @return void
+      */
+-    public function __construct(ContainerContract $container = null)
++    public function __construct(?ContainerContract $container = null)
+     {
+         $this->container = $container ?: new Container;
+     }
+--- a/laravel/vendor/illuminate/http/Concerns/InteractsWithInput.php
++++ b/laravel/vendor/illuminate/http/Concerns/InteractsWithInput.php
+@@ -120,7 +120,7 @@
+      * @param  callable|null  $default
+      * @return $this|mixed
+      */
+-    public function whenHas($key, callable $callback, callable $default = null)
++    public function whenHas($key, callable $callback, ?callable $default = null)
+     {
+         if ($this->has($key)) {
+             return $callback(data_get($this->all(), $key)) ?: $this;
+@@ -198,7 +198,7 @@
+      * @param  callable|null  $default
+      * @return $this|mixed
+      */
+-    public function whenFilled($key, callable $callback, callable $default = null)
++    public function whenFilled($key, callable $callback, ?callable $default = null)
+     {
+         if ($this->filled($key)) {
+             return $callback(data_get($this->all(), $key)) ?: $this;
+@@ -232,7 +232,7 @@
+      * @param  callable|null  $default
+      * @return $this|mixed
+      */
+-    public function whenMissing($key, callable $callback, callable $default = null)
++    public function whenMissing($key, callable $callback, ?callable $default = null)
+     {
+         if ($this->missing($key)) {
+             return $callback(data_get($this->all(), $key)) ?: $this;
+--- a/laravel/vendor/illuminate/http/Request.php
++++ b/laravel/vendor/illuminate/http/Request.php
+@@ -498,7 +498,7 @@
+      *
+      * @return static
+      */
+-    public function duplicate(array $query = null, array $request = null, array $attributes = null, array $cookies = null, array $files = null, array $server = null): static
++    public function duplicate(?array $query = null, ?array $request = null, ?array $attributes = null, ?array $cookies = null, ?array $files = null, ?array $server = null): static
+     {
+         return parent::duplicate($query, $request, $attributes, $cookies, $this->filterFiles($files), $server);
+     }
+--- a/laravel/vendor/illuminate/routing/Router.php
++++ b/laravel/vendor/illuminate/routing/Router.php
+@@ -131,7 +131,7 @@
+      * @param  \Illuminate\Container\Container|null  $container
+      * @return void
+      */
+-    public function __construct(Dispatcher $events, Container $container = null)
++    public function __construct(Dispatcher $events, ?Container $container = null)
+     {
+         $this->events = $events;
+         $this->routes = new RouteCollection;
+@@ -1132,7 +1132,7 @@
+      * @param  \Closure|null  $callback
+      * @return void
+      */
+-    public function model($key, $class, Closure $callback = null)
++    public function model($key, $class, ?Closure $callback = null)
+     {
+         $this->bind($key, RouteBinding::forModel($this->container, $class, $callback));
+     }
+--- a/laravel/vendor/illuminate/support/Str.php
++++ b/laravel/vendor/illuminate/support/Str.php
+@@ -752,7 +752,7 @@
+      * @param  callable|null  $factory
+      * @return void
+      */
+-    public static function createRandomStringsUsing(callable $factory = null)
++    public static function createRandomStringsUsing(?callable $factory = null)
+     {
+         static::$randomStringFactory = $factory;
+     }
+@@ -1271,7 +1271,7 @@
+      * @param  callable|null  $factory
+      * @return void
+      */
+-    public static function createUuidsUsing(callable $factory = null)
++    public static function createUuidsUsing(?callable $factory = null)
+     {
+         static::$uuidFactory = $factory;
+     }
+@@ -1316,7 +1316,7 @@
+      * @param  \Closure|null  $callback
+      * @return \Ramsey\Uuid\UuidInterface
+      */
+-    public static function freezeUuids(Closure $callback = null)
++    public static function freezeUuids(?Closure $callback = null)
+     {
+         $uuid = Str::uuid();
+ 
+--- a/laravel/vendor/illuminate/support/helpers.php
++++ b/laravel/vendor/illuminate/support/helpers.php
+@@ -186,7 +186,7 @@
+      * @param  callable|null  $callback
+      * @return mixed
+      */
+-    function optional($value = null, callable $callback = null)
++    function optional($value = null, ?callable $callback = null)
+     {
+         if (is_null($callback)) {
+             return new Optional($value);
+@@ -418,7 +418,7 @@
+      * @param  (callable(TValue): (TReturn))|null  $callback
+      * @return ($callback is null ? TValue : TReturn)
+      */
+-    function with($value, callable $callback = null)
++    function with($value, ?callable $callback = null)
+     {
+         return is_null($callback) ? $value : $callback($value);
+     }
+--- a/laravel/vendor/symfony/http-foundation/HeaderBag.php
++++ b/laravel/vendor/symfony/http-foundation/HeaderBag.php
+@@ -65,7 +65,7 @@
+      *
+      * @return array<string, array<int, string|null>>|array<int, string|null>
+      */
+-    public function all(string $key = null): array
++    public function all(?string $key = null): array
+     {
+         if (null !== $key) {
+             return $this->headers[strtr($key, self::UPPER, self::LOWER)] ?? [];
+@@ -106,7 +106,7 @@
+     /**
+      * Returns the first header by name or the default one.
+      */
+-    public function get(string $key, string $default = null): ?string
++    public function get(string $key, ?string $default = null): ?string
+     {
+         $headers = $this->all($key);
+ 
+@@ -187,7 +187,7 @@
+      *
+      * @throws \RuntimeException When the HTTP header is not parseable
+      */
+-    public function getDate(string $key, \DateTime $default = null): ?\DateTimeInterface
++    public function getDate(string $key, ?\DateTime $default = null): ?\DateTimeInterface
+     {
+         if (null === $value = $this->get($key)) {
+             return $default;
+--- a/laravel/vendor/symfony/http-foundation/ParameterBag.php
++++ b/laravel/vendor/symfony/http-foundation/ParameterBag.php
+@@ -37,7 +37,7 @@
+      *
+      * @param string|null $key The name of the parameter to return or null to get them all
+      */
+-    public function all(string $key = null): array
++    public function all(?string $key = null): array
+     {
+         if (null === $key) {
+             return $this->parameters;
+--- a/laravel/vendor/symfony/http-foundation/Request.php
++++ b/laravel/vendor/symfony/http-foundation/Request.php
+@@ -450,7 +450,7 @@
+      * @param array $files      The FILES parameters
+      * @param array $server     The SERVER parameters
+      */
+-    public function duplicate(array $query = null, array $request = null, array $attributes = null, array $cookies = null, array $files = null, array $server = null): static
++    public function duplicate(?array $query = null, ?array $request = null, ?array $attributes = null, ?array $cookies = null, ?array $files = null, ?array $server = null): static
+     {
+         $dup = clone $this;
+         if (null !== $query) {
+@@ -1553,7 +1553,7 @@
+      *
+      * @param string[] $locales An array of ordered available locales
+      */
+-    public function getPreferredLanguage(array $locales = null): ?string
++    public function getPreferredLanguage(?array $locales = null): ?string
+     {
+         $preferredLanguages = $this->getLanguages();
+ 
+@@ -1951,7 +1951,7 @@
+         return self::$trustedProxies && IpUtils::checkIp($this->server->get('REMOTE_ADDR', ''), self::$trustedProxies);
+     }
+ 
+-    private function getTrustedValues(int $type, string $ip = null): array
++    private function getTrustedValues(int $type, ?string $ip = null): array
+     {
+         $clientValues = [];
+         $forwardedValues = [];
+--- a/laravel/vendor/symfony/translation/Resources/functions.php
++++ b/laravel/vendor/symfony/translation/Resources/functions.php
+@@ -15,7 +15,7 @@
+     /**
+      * @author Nate Wiebe <nate@northern.co>
+      */
+-    function t(string $message, array $parameters = [], string $domain = null): TranslatableMessage
++    function t(string $message, array $parameters = [], ?string $domain = null): TranslatableMessage
+     {
+         return new TranslatableMessage($message, $parameters, $domain);
+     }

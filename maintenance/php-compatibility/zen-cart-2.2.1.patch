@@ -1,0 +1,345 @@
+--- a/includes/classes/SessionHandler.php
++++ b/includes/classes/SessionHandler.php
+@@ -107,4 +107,47 @@
+ 
+         return !empty($result->resource);
+     }
++
++    /**
++     * Create a new session ID.
++     * When session.use_strict_mode is turned on (which it always should be, and is default since PHP 8.6),
++     * if a session id provided by the client doesn't exist on the server, create_sid() is called
++     * to generate a new session id.
++     *
++     * Deliberately does NOT write a record for the new id: PHP validates a freshly created id
++     * via validateId() to detect collisions (e.g. in session_regenerate_id()), so a pre-written
++     * row would be reported as a collision and PHP would retry, leaving orphaned rows behind.
++     * The record is persisted by write() at the end of the request.
++     *
++     * Backported from Zen Cart 2.2.3
++     */
++    public function create_sid(): string
++    {
++        return session_create_id() ?: throw new \RuntimeException('Unable to create a session ID.');
++    }
++
++    /**
++     * Validates session ID when session.use_strict_mode is on,
++     * by determining whether the session record actually does exist.
++     *
++     * @link https://www.php.net/manual/sessionupdatetimestamphandlerinterface.validateid
++     *
++     * Backported from Zen Cart 2.2.3
++     */
++    public function validateId(string $id): bool
++    {
++        global $db;
++        if (!is_object($db)) {
++            return false;
++        }
++
++        $sql = "SELECT sesskey
++                FROM " . TABLE_SESSIONS . "
++                WHERE sesskey = '" . zen_db_input($id) . "'
++                AND expiry > '" . time() . "'";
++
++        $result = $db->Execute($sql);
++
++        return !$result->EOF;
++    }
+ }
+--- a/includes/classes/observers/auto.downloads_via_aws.php
++++ b/includes/classes/observers/auto.downloads_via_aws.php
+@@ -53,7 +53,7 @@
+     if ($this->aws_secret === 'MY_AMAZON_S3_SECRET_XXXXXXXXX' && defined('AMAZON_S3_ACCESS_SECRET')) $this->aws_secret = AMAZON_S3_ACCESS_SECRET;
+ 
+     // if not configured, then don't activate
+-    if ($this->aws_key === 'MY_AMAZON_S3_ACCESS_KEY' || $this->aws_key === '' || $this->aws_secret === '' || $this->aws_secret === 'MY_AMAZON_S3_SECRET_XXXXXXXXX') return false;
++    if ($this->aws_key === 'MY_AMAZON_S3_ACCESS_KEY' || $this->aws_key === '' || $this->aws_secret === '' || $this->aws_secret === 'MY_AMAZON_S3_SECRET_XXXXXXXXX') return;
+ 
+     // attach listener
+     $this->attach($this, array('NOTIFY_CHECK_DOWNLOAD_HANDLER', 'NOTIFY_DOWNLOAD_READY_TO_START', 'NOTIFY_MODULE_DOWNLOAD_TEMPLATE_DETAILS', 'NOTIFY_TEST_DOWNLOADABLE_FILE_EXISTS'));
+--- a/includes/classes/observers/auto.downloads_via_redirect.php
++++ b/includes/classes/observers/auto.downloads_via_redirect.php
+@@ -41,7 +41,7 @@
+   public function __construct()
+   {
+ 
+-    if (DOWNLOAD_BY_REDIRECT != 'true') return false;
++    if (DOWNLOAD_BY_REDIRECT != 'true') return;
+ 
+     $this->pubFolder = DIR_FS_DOWNLOAD_PUBLIC;
+     $this->wsPubFolder = HTTP_SERVER . DIR_WS_DOWNLOAD_PUBLIC;
+--- a/includes/modules/order_total/ot_cod_fee.php
++++ b/includes/modules/order_total/ot_cod_fee.php
+@@ -58,7 +58,7 @@
+       $this->description = MODULE_ORDER_TOTAL_COD_DESCRIPTION;
+       $this->enabled = (defined('MODULE_ORDER_TOTAL_COD_STATUS') && MODULE_ORDER_TOTAL_COD_STATUS == 'true');
+       $this->sort_order = defined('MODULE_ORDER_TOTAL_COD_SORT_ORDER') ? MODULE_ORDER_TOTAL_COD_SORT_ORDER : null;
+-      if (null === $this->sort_order) return false;
++      if (null === $this->sort_order) return;
+ 
+       $this->output = array();
+     }
+--- a/includes/modules/order_total/ot_coupon.php
++++ b/includes/modules/order_total/ot_coupon.php
+@@ -104,7 +104,7 @@
+         $valid = true;
+         $this->notify('NOTIFY_OT_COUPON_START', true, $valid);
+         if (!$valid) {
+-            return false;
++            return;
+         }
+         $this->code = 'ot_coupon';
+         $this->header = MODULE_ORDER_TOTAL_COUPON_HEADER;
+@@ -113,7 +113,7 @@
+         $this->credit_class = true;
+         $this->user_prompt = '';
+         $this->sort_order = defined('MODULE_ORDER_TOTAL_COUPON_SORT_ORDER') ? MODULE_ORDER_TOTAL_COUPON_SORT_ORDER : null;
+-        if (null === $this->sort_order) return false;
++        if (null === $this->sort_order) return;
+ 
+         $this->include_shipping = MODULE_ORDER_TOTAL_COUPON_INC_SHIPPING;
+         $this->include_tax = MODULE_ORDER_TOTAL_COUPON_INC_TAX;
+--- a/includes/modules/order_total/ot_group_pricing.php
++++ b/includes/modules/order_total/ot_group_pricing.php
+@@ -77,7 +77,7 @@
+     $this->title = MODULE_ORDER_TOTAL_GROUP_PRICING_TITLE;
+     $this->description = MODULE_ORDER_TOTAL_GROUP_PRICING_DESCRIPTION;
+     $this->sort_order = defined('MODULE_ORDER_TOTAL_GROUP_PRICING_SORT_ORDER') ? MODULE_ORDER_TOTAL_GROUP_PRICING_SORT_ORDER : null;
+-    if (null === $this->sort_order) return false;
++    if (null === $this->sort_order) return;
+ 
+     $this->include_shipping = MODULE_ORDER_TOTAL_GROUP_PRICING_INC_SHIPPING;
+     $this->include_tax = MODULE_ORDER_TOTAL_GROUP_PRICING_INC_TAX;
+--- a/includes/modules/order_total/ot_gv.php
++++ b/includes/modules/order_total/ot_gv.php
+@@ -112,7 +112,7 @@
+     $this->header = MODULE_ORDER_TOTAL_GV_HEADER;
+     $this->description = MODULE_ORDER_TOTAL_GV_DESCRIPTION;
+     $this->sort_order = defined('MODULE_ORDER_TOTAL_GV_SORT_ORDER') ? MODULE_ORDER_TOTAL_GV_SORT_ORDER : null;
+-    if (null === $this->sort_order) return false;
++    if (null === $this->sort_order) return;
+ 
+     $this->user_prompt = MODULE_ORDER_TOTAL_GV_USER_PROMPT;
+     $this->include_shipping = MODULE_ORDER_TOTAL_GV_INC_SHIPPING;
+--- a/includes/modules/order_total/ot_loworderfee.php
++++ b/includes/modules/order_total/ot_loworderfee.php
+@@ -55,7 +55,7 @@
+         $this->description = MODULE_ORDER_TOTAL_LOWORDERFEE_DESCRIPTION;
+         $this->enabled = $this->isEnabled();
+         $this->sort_order = defined('MODULE_ORDER_TOTAL_LOWORDERFEE_SORT_ORDER') ? MODULE_ORDER_TOTAL_LOWORDERFEE_SORT_ORDER : null;
+-        if (null === $this->sort_order) return false;
++        if (null === $this->sort_order) return;
+     }
+ 
+     /**
+--- a/includes/modules/order_total/ot_shipping.php
++++ b/includes/modules/order_total/ot_shipping.php
+@@ -51,7 +51,7 @@
+         $this->description = MODULE_ORDER_TOTAL_SHIPPING_DESCRIPTION;
+         $this->sort_order = defined('MODULE_ORDER_TOTAL_SHIPPING_SORT_ORDER') ? (int)MODULE_ORDER_TOTAL_SHIPPING_SORT_ORDER : null;
+         if (null === $this->sort_order) {
+-            return false;
++            return;
+         }
+         $this->output = [];
+     }
+--- a/includes/modules/order_total/ot_subtotal.php
++++ b/includes/modules/order_total/ot_subtotal.php
+@@ -48,7 +48,7 @@
+       $this->title = MODULE_ORDER_TOTAL_SUBTOTAL_TITLE;
+       $this->description = MODULE_ORDER_TOTAL_SUBTOTAL_DESCRIPTION;
+       $this->sort_order = defined('MODULE_ORDER_TOTAL_SUBTOTAL_SORT_ORDER') ? MODULE_ORDER_TOTAL_SUBTOTAL_SORT_ORDER : null;
+-      if (null === $this->sort_order) return false;
++      if (null === $this->sort_order) return;
+ 
+       $this->output = array();
+     }
+--- a/includes/modules/order_total/ot_tax.php
++++ b/includes/modules/order_total/ot_tax.php
+@@ -52,7 +52,7 @@
+             $this->description = MODULE_ORDER_TOTAL_TAX_DESCRIPTION;
+             $this->sort_order = defined('MODULE_ORDER_TOTAL_TAX_SORT_ORDER') ? MODULE_ORDER_TOTAL_TAX_SORT_ORDER : null;
+             if (null === $this->sort_order) {
+-                return false;
++                return;
+             }
+ 
+             $this->output = [];
+--- a/includes/modules/order_total/ot_total.php
++++ b/includes/modules/order_total/ot_total.php
+@@ -48,7 +48,7 @@
+       $this->title = MODULE_ORDER_TOTAL_TOTAL_TITLE;
+       $this->description = MODULE_ORDER_TOTAL_TOTAL_DESCRIPTION;
+       $this->sort_order = defined('MODULE_ORDER_TOTAL_TOTAL_SORT_ORDER') ? MODULE_ORDER_TOTAL_TOTAL_SORT_ORDER : null;
+-      if (null === $this->sort_order) return false;
++      if (null === $this->sort_order) return;
+ 
+       $this->output = array();
+     }
+--- a/includes/modules/payment/authorizenet_aim.php
++++ b/includes/modules/payment/authorizenet_aim.php
+@@ -129,7 +129,7 @@
+     $this->description = MODULE_PAYMENT_AUTHORIZENET_AIM_TEXT_DESCRIPTION; // Descriptive Info about module in Admin
+     $this->sort_order = defined('MODULE_PAYMENT_AUTHORIZENET_AIM_SORT_ORDER') ? MODULE_PAYMENT_AUTHORIZENET_AIM_SORT_ORDER : null; // Sort Order of this payment option on the customer payment page
+ 
+-    if (null === $this->sort_order) return false;
++    if (null === $this->sort_order) return;
+ 
+     $this->form_action_url = zen_href_link(FILENAME_CHECKOUT_PROCESS, '', 'SSL', false); // Page to go to upon submitting page info
+     $this->order_status = (int)DEFAULT_ORDERS_STATUS_ID;
+--- a/includes/modules/payment/cod.php
++++ b/includes/modules/payment/cod.php
+@@ -58,7 +58,7 @@
+       $this->description = MODULE_PAYMENT_COD_TEXT_DESCRIPTION;
+       $this->sort_order = defined('MODULE_PAYMENT_COD_SORT_ORDER') ? MODULE_PAYMENT_COD_SORT_ORDER : null;
+       $this->enabled = (defined('MODULE_PAYMENT_COD_STATUS') && MODULE_PAYMENT_COD_STATUS == 'True');
+-      if (null === $this->sort_order) return false;
++      if (null === $this->sort_order) return;
+       if (defined('MODULE_PAYMENT_COD_ORDER_STATUS_ID') && (int)MODULE_PAYMENT_COD_ORDER_STATUS_ID > 0) {
+         $this->order_status = MODULE_PAYMENT_COD_ORDER_STATUS_ID;
+       }
+--- a/includes/modules/payment/freecharger.php
++++ b/includes/modules/payment/freecharger.php
+@@ -60,7 +60,7 @@
+       $this->sort_order = defined('MODULE_PAYMENT_FREECHARGER_SORT_ORDER') ? MODULE_PAYMENT_FREECHARGER_SORT_ORDER : null;
+       $this->enabled = (defined('MODULE_PAYMENT_FREECHARGER_STATUS') && MODULE_PAYMENT_FREECHARGER_STATUS == 'True');
+ 
+-      if (null === $this->sort_order) return false;
++      if (null === $this->sort_order) return;
+ 
+       if ((int)MODULE_PAYMENT_FREECHARGER_ORDER_STATUS_ID > 0) {
+         $this->order_status = MODULE_PAYMENT_FREECHARGER_ORDER_STATUS_ID;
+--- a/includes/modules/payment/moneyorder.php
++++ b/includes/modules/payment/moneyorder.php
+@@ -73,7 +73,7 @@
+             $this->enabled = (defined('MODULE_PAYMENT_MONEYORDER_STATUS') && MODULE_PAYMENT_MONEYORDER_STATUS == 'True');
+ 
+             if (null === $this->sort_order) {
+-                return false;
++                return;
+             }
+ 
+             if (IS_ADMIN_FLAG === true && (MODULE_PAYMENT_MONEYORDER_PAYTO == 'the Store Owner/Website Name' || MODULE_PAYMENT_MONEYORDER_PAYTO == '')) {
+--- a/includes/modules/payment/paypal.php
++++ b/includes/modules/payment/paypal.php
+@@ -116,7 +116,7 @@
+       $this->title = MODULE_PAYMENT_PAYPAL_TEXT_CATALOG_TITLE; // Payment Module title in Catalog
+     }
+ 
+-    if (null === $this->sort_order) return false;
++    if (null === $this->sort_order) return;
+ 
+     $this->description = MODULE_PAYMENT_PAYPAL_TEXT_DESCRIPTION;
+     if (defined('MODULE_PAYMENT_PAYPAL_ORDER_STATUS_ID') && (int)MODULE_PAYMENT_PAYPAL_ORDER_STATUS_ID > 0) {
+--- a/includes/modules/payment/paypaldp.php
++++ b/includes/modules/payment/paypaldp.php
+@@ -278,7 +278,7 @@
+ 
+     $this->sort_order = defined('MODULE_PAYMENT_PAYPALDP_SORT_ORDER') ? MODULE_PAYMENT_PAYPALDP_SORT_ORDER : null;
+ 
+-    if (null === $this->sort_order) return false;
++    if (null === $this->sort_order) return;
+ 
+     if ((!defined('PAYPAL_OVERRIDE_CURL_WARNING') || (defined('PAYPAL_OVERRIDE_CURL_WARNING') && PAYPAL_OVERRIDE_CURL_WARNING != 'True')) && !function_exists('curl_init')) $this->enabled = false;
+ 
+--- a/includes/modules/payment/paypalwpp.php
++++ b/includes/modules/payment/paypalwpp.php
+@@ -183,7 +183,7 @@
+ 
+       $this->sort_order = defined('MODULE_PAYMENT_PAYPALWPP_SORT_ORDER') ? MODULE_PAYMENT_PAYPALWPP_SORT_ORDER : null;
+ 
+-      if (null === $this->sort_order) return false;
++      if (null === $this->sort_order) return;
+ 
+       if ($this->enabled) {
+         if ( (MODULE_PAYMENT_PAYPALWPP_MODULE_MODE == 'PayPal' && (MODULE_PAYMENT_PAYPALWPP_APISIGNATURE == '' || MODULE_PAYMENT_PAYPALWPP_APIUSERNAME == '' || MODULE_PAYMENT_PAYPALWPP_APIPASSWORD == ''))
+--- a/includes/modules/shipping/flat.php
++++ b/includes/modules/shipping/flat.php
+@@ -18,7 +18,7 @@
+         $this->description = MODULE_SHIPPING_FLAT_TEXT_DESCRIPTION;
+         $this->sort_order = defined('MODULE_SHIPPING_FLAT_SORT_ORDER') ? MODULE_SHIPPING_FLAT_SORT_ORDER : null;
+         if (null === $this->sort_order) {
+-            return false;
++            return;
+         }
+ 
+         $this->icon = '';
+--- a/includes/modules/shipping/freeoptions.php
++++ b/includes/modules/shipping/freeoptions.php
+@@ -16,7 +16,7 @@
+         $this->description = MODULE_SHIPPING_FREEOPTIONS_TEXT_DESCRIPTION;
+         $this->sort_order = defined('MODULE_SHIPPING_FREEOPTIONS_SORT_ORDER') ? MODULE_SHIPPING_FREEOPTIONS_SORT_ORDER : null;
+         if (null === $this->sort_order) {
+-            return false;
++            return;
+         }
+ 
+         $this->icon = '';
+--- a/includes/modules/shipping/freeshipper.php
++++ b/includes/modules/shipping/freeshipper.php
+@@ -17,7 +17,7 @@
+         $this->description = MODULE_SHIPPING_FREESHIPPER_TEXT_DESCRIPTION;
+         $this->sort_order = defined('MODULE_SHIPPING_FREESHIPPER_SORT_ORDER') ? (int)MODULE_SHIPPING_FREESHIPPER_SORT_ORDER : null;
+         if (null === $this->sort_order) {
+-            return false;
++            return;
+         }
+ 
+         $this->icon = '';
+--- a/includes/modules/shipping/item.php
++++ b/includes/modules/shipping/item.php
+@@ -18,7 +18,7 @@
+         $this->description = MODULE_SHIPPING_ITEM_TEXT_DESCRIPTION;
+         $this->sort_order = defined('MODULE_SHIPPING_ITEM_SORT_ORDER') ? MODULE_SHIPPING_ITEM_SORT_ORDER : null;
+         if (null === $this->sort_order) {
+-            return false;
++            return;
+         }
+ 
+         $this->icon = '';
+--- a/includes/modules/shipping/perweightunit.php
++++ b/includes/modules/shipping/perweightunit.php
+@@ -27,7 +27,7 @@
+         $this->description = MODULE_SHIPPING_PERWEIGHTUNIT_TEXT_DESCRIPTION;
+         $this->sort_order = defined('MODULE_SHIPPING_PERWEIGHTUNIT_SORT_ORDER') ? MODULE_SHIPPING_PERWEIGHTUNIT_SORT_ORDER : null;
+         if (null === $this->sort_order) {
+-            return false;
++            return;
+         }
+ 
+         $this->icon = '';
+--- a/includes/modules/shipping/storepickup.php
++++ b/includes/modules/shipping/storepickup.php
+@@ -36,7 +36,7 @@
+         $this->description = MODULE_SHIPPING_STOREPICKUP_TEXT_DESCRIPTION;
+         $this->sort_order = defined('MODULE_SHIPPING_STOREPICKUP_SORT_ORDER') ? MODULE_SHIPPING_STOREPICKUP_SORT_ORDER : null;
+         if (null === $this->sort_order) {
+-            return false;
++            return;
+         }
+ 
+         $this->icon = ''; // add image filename here; must be uploaded to the /images/ subdirectory
+--- a/includes/modules/shipping/table.php
++++ b/includes/modules/shipping/table.php
+@@ -27,7 +27,7 @@
+         $this->description = MODULE_SHIPPING_TABLE_TEXT_DESCRIPTION;
+         $this->sort_order = defined('MODULE_SHIPPING_TABLE_SORT_ORDER') ? MODULE_SHIPPING_TABLE_SORT_ORDER : null;
+         if (null === $this->sort_order) {
+-            return false;
++            return;
+         }
+ 
+         $this->icon = '';
+--- a/includes/modules/shipping/zones.php
++++ b/includes/modules/shipping/zones.php
+@@ -110,7 +110,7 @@
+         $this->description = MODULE_SHIPPING_ZONES_TEXT_DESCRIPTION;
+         $this->sort_order = defined('MODULE_SHIPPING_ZONES_SORT_ORDER') ? MODULE_SHIPPING_ZONES_SORT_ORDER : null;
+         if (null === $this->sort_order) {
+-            return false;
++            return;
+         }
+ 
+         $this->icon = '';

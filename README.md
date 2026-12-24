@@ -8,25 +8,12 @@ Build Google Merchant Center XML and TXT feeds from your Zen Cart catalog. This 
 
 **Back up files and database first. Test on a copy.** Keep your existing configuration, key, product columns and feed directory. Never run the old uninstall SQL during migration. Pause scheduled generation during the switch. Leave the Merchant Center fetch URL alone.
 
-1. For an existing HTTP job using `gpsf_main_controller.php`, arrange an internal rewrite before moving files. Keep the command, key, language and all query parameters as they are. A web server cannot invoke a removed root file without routing. If you cannot configure routing, keep the old version until you can switch the job to the new URL under Tools. Direct PHP CLI file paths cannot use HTTP rewrites.
-2. Move the old plugin's PHP and assets outside the web root using the [legacy inventory](docs/legacy-files.md). Preserve other extensions and shared helpers. Keep backups of custom translations. Do not delete the output directory.
-3. Follow Installation below. Compare the key, feed directory, base filename, format, language and compression settings with your backup. Run the original scheduled command once, then check the timestamp and download the file from the unchanged public URL before resuming the schedule.
-4. To roll back, restore the backed-up database and files together and remove the rewrite.
+1. **Keep the existing catalog-root `gpsf_main_controller.php` if your HTTP CRON jobs use it.** Keep the command, key and parameters unchanged. No rewrite or hosting change is needed. If the file was already removed, restore that single original file from the old backup. A working rewrite to `index.php?gpsf_run=1` can also stay in place without the file.
+2. Move the other loose files in the [legacy inventory](docs/legacy-files.md) outside the web root. Keep shared helpers and custom translations as described there. Remove old language files with the same basename from language directories.
+3. Install through Plugin Manager. Verify the key, directory, filename, format, language and compression. Run the unchanged scheduled command and check the output timestamp and public URL before resuming the schedule.
+4. For rollback restore files and database together.
 
-For Apache with mod_rewrite, put this before generic rules in the catalog .htaccess. The catalog may be in a subdirectory.
-
-```apache
-RewriteEngine On
-RewriteRule ^gpsf_main_controller\.php$ index.php?gpsf_run=1 [QSA,L]
-```
-
-For Nginx, adjust both paths to your catalog. Nginx appends the original query string.
-
-```nginx
-location = /shop/gpsf_main_controller.php {
-    rewrite ^ /shop/index.php?gpsf_run=1 last;
-}
-```
+The original controller starts Zen Cart. The enabled plugin handles the request during startup and exits before the old generator runs. This requires the standard controller that loads includes/application_top.php. Custom controllers and command-line PHP calls are outside this guarantee. Stop legacy jobs before disabling the plugin. Remove the retained controller when retiring the old URL. New installs use only the encapsulated files and the Tools URL.
 
 ## Find a setting
 
@@ -250,13 +237,13 @@ Heartbeat data is stored in a hidden status file beside the configured feed outp
 
 ## Uninstall
 
-Stop scheduled generation and back up the settings. Uninstall in Plugin Manager. This removes the feeder settings and menu entries. Product columns, translations and generated files remain. Remove the legacy rewrite when no longer needed. Delete only files you have identified as obsolete.
+Stop scheduled generation and back up the settings. Uninstall in Plugin Manager. This removes the feeder settings and menu entries. Product columns, translations and generated files remain. Remove the retained legacy controller or rewrite when retiring that URL. Delete only files you have identified as obsolete.
 
 ## Version history
 
 ### PRO-Webs Merchant Feed Builder v1.0.25, 2026-12-24
 
-Moves the feeder to Plugin Manager, adds persistent language packs and prevents duplicate custom field assignments. Existing HTTP jobs need the one-time routing step above. Generated feed URLs do not change.
+Moves the feeder to Plugin Manager, adds persistent language packs and prevents duplicate custom field assignments. Existing HTTP jobs can keep their original controller without a rewrite. Generated feed URLs do not change.
 
 ### PRO-Webs Merchant Feed Builder v1.0.24, 2026-12-23
 

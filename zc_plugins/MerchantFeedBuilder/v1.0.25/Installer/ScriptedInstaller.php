@@ -13,7 +13,7 @@ class ScriptedInstaller extends InstallerBase
         foreach ([DIR_FS_ADMIN . 'includes/auto_loaders/config.gpsf_admin.php',
                   DIR_FS_ADMIN . 'includes/functions/extra_functions/gpsf_admin_functions.php',
                   DIR_FS_ADMIN . 'includes/classes/observers/auto.gpsfProductFields.php',
-                  DIR_FS_ADMIN . 'gpsf_admin.php', DIR_FS_CATALOG . 'gpsf_main_controller.php',
+                  DIR_FS_ADMIN . 'gpsf_admin.php',
                   DIR_FS_CATALOG . 'includes/functions/extra_functions/gpsf_product_type.php',
                   DIR_FS_CATALOG . 'includes/functions/extra_functions/gpsf_country_of_origin.php'] as $legacy) {
             if (is_file($legacy)) {
