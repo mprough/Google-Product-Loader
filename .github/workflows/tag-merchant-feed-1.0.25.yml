@@ -1,0 +1,23 @@
+name: Tag verified Merchant Feed Builder packages
+on:
+  push:
+    branches: [release/v1.0.25]
+permissions:
+  contents: write
+jobs:
+  tag:
+    if: github.repository == 'mprough/Google-Product-Loader' && github.event.created
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Verify the release pair and publish immutable version names
+        shell: bash
+        run: |
+          set -euo pipefail
+          previous=43a36d27a9da8a3f1cfedfe5fa98b9b3064fce28
+          test "$(git rev-parse HEAD^)" = "$previous"
+          echo '7c90c0f1350f380e4410ad432004250de2b04c69070e27522a34cf85a5f59375  dist/PRO-Webs-Merchant-Feed-Builder-v1.0.24.zip' | sha256sum -c -
+          echo '86165f63c667138dfb153d56aab9f456f56e52a61bb36afb6f367f3d782fff0f  dist/PRO-Webs-Merchant-Feed-Builder-v1.0.25.zip' | sha256sum -c -
+          git push --atomic origin "$previous:refs/tags/v1.0.24" "$GITHUB_SHA:refs/tags/v1.0.25"

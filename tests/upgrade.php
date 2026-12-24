@@ -35,7 +35,7 @@ if (in_array($argv[1], ['previous','fresh'], true)) {
     $pdo->exec("CREATE TABLE mfb_config (configuration_id INT PRIMARY KEY AUTO_INCREMENT,configuration_title TEXT,configuration_key VARCHAR(160) UNIQUE,configuration_value TEXT,configuration_description TEXT,configuration_group_id INT,sort_order INT,date_added DATETIME,use_function TEXT,set_function TEXT,last_modified DATETIME)");
     $pdo->exec("CREATE TABLE mfb_products (products_id INT PRIMARY KEY)");
     if ($argv[1] === "fresh") {
-        require dirname(__DIR__)."/YOUR_ADMIN/includes/init_includes/init_gpsf_admin.php";
+        require dirname(__DIR__)."/zc_plugins/MerchantFeedBuilder/v1.0.25/Installer/migrate.php";
         if ($pdo->query("SELECT COUNT(*) FROM mfb_config")->fetchColumn()!=64 || count(snapshot($pdo))!==63) throw new RuntimeException("Unexpected fresh settings");
         exit;
     }
@@ -48,10 +48,10 @@ if (in_array($argv[1], ['previous','fresh'], true)) {
     define('GPSF_VERSION', $pdo->query("SELECT configuration_value FROM mfb_config WHERE configuration_key='GPSF_VERSION'")->fetchColumn());
     foreach ($before as $setting) define($setting['configuration_key'],$setting['configuration_value']);
     define('RHS_GPSF_VERSION', $pdo->query("SELECT configuration_value FROM mfb_config WHERE configuration_key='RHS_GPSF_VERSION'")->fetchColumn());
-    if (!in_array(RHS_GPSF_VERSION,['1.0.18','1.0.19','1.0.22','1.0.23'],true) || count($before)!==63) throw new RuntimeException('Unexpected old install: '.count($before));
-    require dirname(__DIR__).'/YOUR_ADMIN/includes/init_includes/init_gpsf_admin.php';
+    if (!in_array(RHS_GPSF_VERSION,['1.0.18','1.0.19','1.0.22','1.0.23','1.0.24'],true) || count($before)!==63) throw new RuntimeException('Unexpected old install: '.count($before));
+    require dirname(__DIR__).'/zc_plugins/MerchantFeedBuilder/v1.0.25/Installer/migrate.php';
     if (snapshot($pdo)!==$before || $pdo->query("SELECT COUNT(*) FROM mfb_groups")->fetchColumn()!=1 ||
-        $pdo->query("SELECT configuration_value FROM mfb_config WHERE configuration_key='RHS_GPSF_VERSION'")->fetchColumn()!=='1.0.24' ||
+        $pdo->query("SELECT configuration_value FROM mfb_config WHERE configuration_key='RHS_GPSF_VERSION'")->fetchColumn()!=='1.0.25' ||
         $pdo->query("SELECT COUNT(*) FROM mfb_config WHERE configuration_key='GPSF_VERSION' OR configuration_title LIKE '%<strong>%'")->fetchColumn()!=0) throw new RuntimeException('Migration failed');
     echo "All settings and IDs retained.\n";
 }

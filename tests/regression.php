@@ -1,13 +1,14 @@
 <?php
+define("IS_ADMIN_FLAG", true);
 
 $root = dirname(__DIR__);
-$generator = file_get_contents($root . '/includes/classes/gpsfFeedGenerator.php');
-$installer = file_get_contents($root . '/YOUR_ADMIN/includes/init_includes/init_gpsf_admin.php');
-$menuLanguage = file_get_contents($root . '/YOUR_ADMIN/includes/languages/english/extra_definitions/gpsf_admin_extra_definitions.php');
-$productObserver = file_get_contents($root . '/YOUR_ADMIN/includes/classes/observers/auto.gpsfProductFields.php');
-$storefrontHelper = file_get_contents($root . '/includes/functions/extra_functions/gpsf_country_of_origin.php');
+$generator = file_get_contents($root . '/zc_plugins/MerchantFeedBuilder/v1.0.25/catalog/includes/classes/gpsfFeedGenerator.php');
+$installer = file_get_contents($root . '/zc_plugins/MerchantFeedBuilder/v1.0.25/Installer/migrate.php');
+$menuLanguage = file_get_contents($root . '/zc_plugins/MerchantFeedBuilder/v1.0.25/admin/includes/languages/english/extra_definitions/gpsf_admin_extra_definitions.php');
+$productObserver = file_get_contents($root . '/zc_plugins/MerchantFeedBuilder/v1.0.25/admin/includes/classes/observers/auto.gpsfProductFields.php');
+$storefrontHelper = file_get_contents($root . '/zc_plugins/MerchantFeedBuilder/v1.0.25/catalog/includes/functions/extra_functions/gpsf_country_of_origin.php');
 
-require_once $root . '/includes/classes/gpsfFeedGenerator.php';
+require_once $root . '/zc_plugins/MerchantFeedBuilder/v1.0.25/catalog/includes/classes/gpsfFeedGenerator.php';
 $writer = new gpsfTextWriter();
 $writer->startElement('item');
 $writer->startElement('g:product_detail');
@@ -31,7 +32,7 @@ define('GPSF_DEFAULT_PRODUCT_TYPE', 'Toys &amp;amp; Games &amp;gt; Toys &gt; QuÃ
 define('GPSF_XML_SANITIZATION', 'false');
 define('GPSF_INCLUDE_ADDITIONAL_IMAGES', 'false');
 define('GPSF_EXPIRATION_DAYS', '0');
-require_once $root . '/YOUR_ADMIN/includes/functions/extra_functions/gpsf_admin_functions.php';
+require_once $root . '/zc_plugins/MerchantFeedBuilder/v1.0.25/admin/includes/functions/extra_functions/gpsf_admin_functions.php';
 
 class gpsfProductTypeTestGenerator extends gpsfFeedGenerator
 {
@@ -91,7 +92,7 @@ $checks = [
     'excluded categories use category assignments' => str_contains($generator, 'gpsf_pc_exclude.categories_id IN'),
     'master category is no longer the category filter' => !str_contains($generator, 'p.master_categories_id IN ('),
     'query exclusions are diagnosed' => str_contains($generator, 'Initial query exclusion - '),
-    'release version is 1.0.24' => str_contains($installer, "RHS_GPSF_CURRENT_VERSION', '1.0.24"),
+    'release version is 1.0.25' => str_contains($installer, "RHS_GPSF_CURRENT_VERSION', '1.0.25"),
     'admin displays legacy and plain product types with one layer of HTML escaping' => $adminField === $adminPlainField
         && str_contains($adminField, 'name="configuration[cfg_58]" value="Toys &amp; Games &gt; Toys &gt; QuÃ©bec"'),
     'XML product type parses as plain text' => (string)$productTypeXml->item->children('g', true)->product_type === $expectedProductType,
@@ -136,6 +137,16 @@ $checks['legacy fields require installation evidence'] = gpsf_column_available('
     && !gpsf_column_available('unknown_field');
 $checks['invalid field names are refused'] = !gpsf_column_available('xml_feed')
     && !gpsf_column_available('bad-field');
+
+require_once $root . '/zc_plugins/MerchantFeedBuilder/v1.0.25/admin/slots.php';
+$slots = [1 => 'brand_name', 2 => '', 3 => 'style_code'];
+$checks['duplicate refused'] = mfb_slot_error($slots, [2 => 'brand_name']) !== '';
+$checks['move allowed'] = mfb_slot_error($slots, [1 => '', 2 => 'brand_name']) === '';
+$checks['swap allowed'] = mfb_slot_error($slots, [1 => 'style_code', 3 => 'brand_name']) === '';
+$checks['legacy duplicate can be resolved'] = mfb_slot_error([1 => 'brand_name', 2 => 'brand_name'], [2 => '']) === '';
+$checks['new duplicates refused together'] = mfb_slot_error([], [1 => 'abc', 5 => 'abc']) !== '';
+$_SESSION['language'] = 'no_such_translation';
+$checks['missing translations fall back'] = mfb_translate('menu', ['BOX_GPSF' => 'Feed']) === ['BOX_GPSF' => 'Feed'];
 
 $failed = false;
 foreach ($checks as $description => $passed) {

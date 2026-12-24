@@ -19,8 +19,8 @@ function verify($ok, $reason) {
 class base {}
 function zen_draw_input_field($key, $value, $params) { return $value; }
 function zen_db_perform($table, $data, $action, $where) { $GLOBALS['stored'] = $data; }
-require dirname(__DIR__) . '/YOUR_ADMIN/includes/classes/observers/auto.gpsfProductFields.php';
-require dirname(__DIR__) . '/includes/classes/gpsfFeedGenerator.php';
+require dirname(__DIR__) . '/zc_plugins/MerchantFeedBuilder/v1.0.25/admin/includes/classes/observers/auto.gpsfProductFields.php';
+require dirname(__DIR__) . '/zc_plugins/MerchantFeedBuilder/v1.0.25/catalog/includes/classes/gpsfFeedGenerator.php';
 class EditorFixture extends zcObserverGpsfProductFields {
     public function __construct() {}
     protected function getInstalledFields() {
@@ -45,7 +45,7 @@ foreach ([['bad'], [['nested']], new stdClass()] as $bad) {
     verify((new EditorFixture())->roundTrip('kept') === 'kept' && !isset($stored), 'Valid stored value preserved');
 }
 define('GPSF_MAX_PRODUCTS_TEXT', 'Maximale Artikel');
-require dirname(__DIR__) . '/YOUR_ADMIN/includes/languages/english/gpsf_admin.php';
+require dirname(__DIR__) . '/zc_plugins/MerchantFeedBuilder/v1.0.25/admin/includes/languages/english/gpsf_admin.php';
 verify(GPSF_MAX_PRODUCTS_TEXT === 'Maximale Artikel' && GPSF_BUTTON_GENERATE_FEED === 'Generate Feed', 'Partial translation');
 $db = new class {
     public function Execute($query) {

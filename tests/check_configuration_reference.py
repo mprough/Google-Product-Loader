@@ -6,7 +6,7 @@ import re
 import sys
 
 root = Path(__file__).resolve().parents[1]
-installer = (root / "YOUR_ADMIN/includes/init_includes/init_gpsf_admin.php").read_text()
+installer = (root / "zc_plugins/MerchantFeedBuilder/v1.0.25/Installer/migrate.php").read_text()
 reference = (root / "docs/configuration-settings.md").read_text()
 
 # The first INSERT defines the fresh-install settings.

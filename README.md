@@ -1,4 +1,4 @@
-# PRO-Webs Merchant Feed Builder for Zen Cart v1.0.24
+# PRO-Webs Merchant Feed Builder for Zen Cart v1.0.25
 
 [Zen Cart Plugins Library, plugin 3093](https://www.zen-cart.com/plugins/pro-webs-merchant-feed-builder)
 
@@ -6,18 +6,27 @@ Build Google Merchant Center XML and TXT feeds from your Zen Cart catalog. This 
 
 ## Upgrading an existing store
 
-Do not uninstall the old feeder or run uninstall.sql. Back up your store, then follow the installation steps below. Your existing configuration, access key, product fields, feed directory, file names, cron jobs and Merchant Center fetch URLs stay in place. The admin menus change to PRO-Webs Merchant Feed Builder. Existing calls to gpsf_main_controller.php continue to work.
+**Back up files and database first. Test on a copy.** Keep your existing configuration, key, product columns and feed directory. Never run the old uninstall SQL during migration. Pause scheduled generation during the switch. Leave the Merchant Center fetch URL alone.
 
-### Upgrading from GPSF II v1.1.0
+1. For an existing HTTP job using `gpsf_main_controller.php`, arrange an internal rewrite before moving files. Keep the command, key, language and all query parameters as they are. A web server cannot invoke a removed root file without routing. If you cannot configure routing, keep the old version until you can switch the job to the new URL under Tools. Direct PHP CLI file paths cannot use HTTP rewrites.
+2. Move the old plugin's PHP and assets outside the web root using the [legacy inventory](docs/legacy-files.md). Preserve other extensions and shared helpers. Keep backups of custom translations. Do not delete the output directory.
+3. Follow Installation below. Compare the key, feed directory, base filename, format, language and compression settings with your backup. Run the original scheduled command once, then check the timestamp and download the file from the unchanged public URL before resuming the schedule.
+4. To roll back, restore the backed-up database and files together and remove the rewrite.
 
-Compare the following files against the previous GPSF II package before upgrading. Back up and move aside only copies installed by that feeder. Keep shared or customized files until you have checked their other dependencies. Replace YOUR_ADMIN with your actual admin directory.
+For Apache with mod_rewrite, put this before generic rules in the catalog .htaccess. The catalog may be in a subdirectory.
 
-- `YOUR_ADMIN/copy_google_search_configuration.php`
-- `YOUR_ADMIN/includes/languages/english/lang.gpsf_admin.php`
-- `YOUR_ADMIN/includes/languages/english/extra_definitions/lang.gpsf_admin_extra_definitions.php`
-- `YOUR_ADMIN/includes/functions/extra_functions/zen_config.php`
-- `includes/functions/extra_functions/zen_config.php`
-- `includes/languages/english/lang.gpsf_main_controller.php`
+```apache
+RewriteEngine On
+RewriteRule ^gpsf_main_controller\.php$ index.php?gpsf_run=1 [QSA,L]
+```
+
+For Nginx, adjust both paths to your catalog. Nginx appends the original query string.
+
+```nginx
+location = /shop/gpsf_main_controller.php {
+    rewrite ^ /shop/index.php?gpsf_run=1 last;
+}
+```
 
 ## Find a setting
 
@@ -25,7 +34,7 @@ Open **Configuration > PRO-Webs Merchant Feed Builder**. Start with Essentials, 
 
 ## Compatibility
 
-Zen Cart 2.0.0 through 2.2.3. Use a PHP version compatible with your store. Zen Cart 2.2.0 and 2.3.0 were tested as alpha builds only. PHP 8.6 testing is for forward compatibility. Zen Cart 1.5.x is outside the supported range. In particular, 1.5.6 does not provide the product editor hooks needed for these fields.
+Zen Cart 2.0.0, 2.0.1, 2.0.2, 2.1.0, 2.1.1, 2.2.1, 2.2.2 and 2.2.3. Use a PHP version compatible with your store. PHP 8.6 checks are for forward compatibility. No support claim for 1.5.x, 2.2.0 or 2.3.0.
 
 New installs and upgrades with an empty Security Key receive a random 32-character key. Existing nonblank keys are retained. Confirm the key under Configuration and update scheduled requests that previously omitted it. Use HTTPS. Keep keys out of shared logs and screenshots. A blank key disables generation. Zen Cart can reject keys longer than 43 characters.
 
@@ -45,17 +54,28 @@ New installs and upgrades with an empty Security Key receive a random 32-charact
 
 ## Installation and upgrade
 
-1. **Back up the complete store database and files before installing or upgrading.** Verify that the backup can be restored.
-2. Rename the package's `YOUR_ADMIN` directory to match the store's admin directory.
-3. Upload the renamed admin folder, includes, feed and gpsf_main_controller.php to the store root. Keep docs, extras, README and LICENSE off the web server. Make sure both the catalog-side generator files and admin files are updated.
-4. Sign out of Zen Cart admin, then sign back in. The feeder's non-destructive database upgrade runs during admin initialization.
-5. Open **Configuration > PRO-Webs Merchant Feed Builder** and confirm that the installed Merchant Feed Builder version is `1.0.24`.
+1. Upload only the contents of `catalog/` to the store root. You should have `zc_plugins/MerchantFeedBuilder/v1.0.25/manifest.php`. No admin rename or core overrides are needed.
+2. Open **Modules > Plugin Manager** and install Merchant Feed Builder. Use Install even when migrating loose files. For subsequent encapsulated versions use Upgrade. Uninstall resets settings.
+3. Confirm version 1.0.25 in Configuration. Set the filename and check the output folder is writable by PHP. Create `feed/google/` if necessary. Country of origin and video columns install automatically. Other optional fields have individual controls.
+4. Enable generation and test under Tools. New jobs should use the URL shown there. Check logs and the generated file before scheduling.
 
-The database retains the original `Google Product Search Feeder II` configuration-group identity for upgrade and rollback compatibility. The admin menus use the `PRO-Webs Merchant Feed Builder` label.
+## Upgrade-safe translations
 
-When upgrading, do not copy only the admin files. Feed generation runs from catalog-side files such as `includes/classes/gpsfFeedGenerator.php`, so an incomplete upload can show the new version in admin while continuing to generate an older feed.
+Keep language packs under `zc_plugins/MerchantFeedBuilder/languages/french/`, replacing french with the Zen Cart language directory. Keep that folder when uploading a release. Each file returns an array of labels. Convert old define statements once. Copy keys from the English files under the active version and preserve printf placeholders.
 
-The country-of-origin and video-link product columns are created automatically during installation or upgrade. Other optional product columns described below use their individual installation controls. Back up the database before installing or upgrading.
+- `menu.php` uses the admin English extra_definitions file.
+- `admin.php` uses admin/includes/languages/english/gpsf_admin.php.
+- `feed.php` uses catalog/includes/languages/english/gpsf_main_controller.php.
+
+Example admin.php
+
+```php
+<?php
+if (!defined('IS_ADMIN_FLAG')) { exit; }
+return ['GPSF_BUTTON_GENERATE_FEED' => 'Générer le flux'];
+```
+
+Omitted labels fall back to English. These packs cover language-file labels. Database settings and literal interface text are separate.
 
 ## Admin locations
 
@@ -140,7 +160,11 @@ XML feeds repeat `<g:video_link>` for each URL. TXT feeds place the URLs in the 
 
 ### Configurable custom product fields
 
-To reuse a field, clear the old slot and save. Enter the same name in any empty slot and save again. New custom columns carry an ownership marker that survives uninstall and reinstall. For older columns, the feeder checks the original installation entry in the Zen Cart admin activity log. If the log has been purged and ownership cannot be verified, use a new column and have your developer migrate the data after a backup. Unrelated product columns remain protected.
+Use each column name in only one slot. If old settings already contain duplicates, clear the extra slots. A field stays active while any slot still names it.
+
+Do not manually drop a legacy column and reuse its name for another plugin. A replacement with the same type and no comment may be mistaken for the original because of the old installation log.
+
+To reuse a field, clear the old slot and save. Enter the same name in any empty slot and save again. New custom columns carry an ownership marker that survives uninstall and reinstall. For older columns, the feeder checks the original installation entry in the Zen Cart admin activity log. If the log has been purged and ownership cannot be verified, use a new column and have your developer migrate the data after a backup.
 
 Reimagined Release v1.0.5 and later provide five blank custom product-field slots. Enter a lowercase database and feed column name with no spaces, such as `vehicle_type`, and click **Install**. The installer creates that exact column in the products table, adds a **Google Feed Vehicle Type** entry to the admin product page, and exports populated values under the `vehicle_type` feed heading. Blank slots and blank product values are not exported.
 
@@ -155,7 +179,7 @@ Uninstalling the feeder also leaves optional and custom products-table columns a
 Open **Tools > PRO-Webs Merchant Feed Builder** to run a feed manually or find **Cron URL**. For a scheduled run, use the quoted HTTPS URL from the command shown for your language. A standard cPanel command looks like this.
 
 ```sh
-/usr/bin/wget -q -O /dev/null 'https://www.example.com/gpsf_main_controller.php?key=YOUR_KEY'
+/usr/bin/wget -q -O /dev/null 'https://www.example.com/index.php?gpsf_run=1&key=YOUR_KEY'
 ```
 
 Use the store's actual hostname, catalog path and **Security Key**. Keep the single quotes around the entire URL so the shell passes parameters such as `&language=en` to the feeder. The examples below include the optional product feed parameter `feed=fy_un_tp`. Keep your existing parameters if your URL already works in a browser. Keep the key private and redact it from support requests and screenshots.
@@ -169,7 +193,7 @@ Use the store's actual hostname, catalog path and **Security Key**. Keep the sin
 Run this in **cPanel > Terminal** as the store owner. Replace the example URL with your Cron URL. This is a real feed request, so wait for any active run to finish first.
 
 ```sh
-/usr/bin/curl -sS -D - -o /dev/null 'https://www.example.com/gpsf_main_controller.php?feed=fy_un_tp&key=YOUR_KEY' | grep -Ei '^(HTTP/|cf-mitigated:|cf-ray:)'
+/usr/bin/curl -sS -D - -o /dev/null 'https://www.example.com/index.php?gpsf_run=1&feed=fy_un_tp&key=YOUR_KEY' | grep -Ei '^(HTTP/|cf-mitigated:|cf-ray:)'
 ```
 
 - **`403 Forbidden` with `cf-mitigated: challenge`** confirms a [Cloudflare challenge](https://developers.cloudflare.com/cloudflare-challenges/challenge-types/challenge-pages/detect-response/). Keep the `cf-ray` value if you need to look up the request in Cloudflare Security Events.
@@ -193,13 +217,13 @@ Use the assigned `ip` value in place of `192.0.2.10` below. Public DNS for a pro
 In **cPanel > Terminal**, replace `www.example.com` in both places with the exact hostname in the Cron URL. Keep any store subdirectory in the URL.
 
 ```sh
-/usr/bin/curl -fsS --resolve www.example.com:443:192.0.2.10 'https://www.example.com/gpsf_main_controller.php?feed=fy_un_tp&key=YOUR_KEY' | sed -n '1,12p'
+/usr/bin/curl -fsS --resolve www.example.com:443:192.0.2.10 'https://www.example.com/index.php?gpsf_run=1&feed=fy_un_tp&key=YOUR_KEY' | sed -n '1,12p'
 ```
 
 If you are testing from a root terminal instead, run the same test as the store owner. Replace `CPANEL_USER` with the account username. Use this form only for the manual test.
 
 ```sh
-runuser -u CPANEL_USER -- /usr/bin/curl -fsS --resolve www.example.com:443:192.0.2.10 'https://www.example.com/gpsf_main_controller.php?feed=fy_un_tp&key=YOUR_KEY' | sed -n '1,12p'
+runuser -u CPANEL_USER -- /usr/bin/curl -fsS --resolve www.example.com:443:192.0.2.10 'https://www.example.com/index.php?gpsf_run=1&feed=fy_un_tp&key=YOUR_KEY' | sed -n '1,12p'
 ```
 
 Look for **Product Feed Complete**, check the product counts and confirm that the output file was updated. If curl reports error 60, verify the IP, hostname and certificate with your host. Keep certificate verification enabled. If the origin only accepts Cloudflare traffic, ask your host about a local HTTPS route before changing the job.
@@ -209,7 +233,7 @@ Look for **Product Feed Complete**, check the product counts and confirm that th
 After the test succeeds, edit the existing entry under **cPanel > Cron Jobs**. Keep the schedule and replace only the **Command** field with one line.
 
 ```sh
-umask 077 && /usr/bin/curl -fsS --resolve www.example.com:443:192.0.2.10 'https://www.example.com/gpsf_main_controller.php?feed=fy_un_tp&key=YOUR_KEY' > "$HOME/gpsf-last-run.log" 2>&1
+umask 077 && /usr/bin/curl -fsS --resolve www.example.com:443:192.0.2.10 'https://www.example.com/index.php?gpsf_run=1&feed=fy_un_tp&key=YOUR_KEY' > "$HOME/gpsf-last-run.log" 2>&1
 ```
 
 The job replaces `gpsf-last-run.log` in the account's home directory on each run. Use a separate log name for each feed or language. After the next scheduled run, check the log for **Product Feed Complete** and confirm the feed timestamp advanced. If the log is missing or unchanged, check the schedule, account permissions and cron service with your host.
@@ -226,34 +250,13 @@ Heartbeat data is stored in a hidden status file beside the configured feed outp
 
 ## Uninstall
 
-Stop scheduled runs and wait for active feeds to finish. Back up the database and files. Remove the files below first, starting with the admin auto-loader and installer to prevent automatic reinstallation. Replace YOUR_ADMIN with your actual admin folder. Remove the optional copy tool from wherever it was installed. Keep shared files used by another installation and never remove entire store directories.
-
-- `YOUR_ADMIN/gpsf_admin.php`
-- `YOUR_ADMIN/includes/auto_loaders/config.gpsf_admin.php`
-- `YOUR_ADMIN/includes/classes/observers/auto.gpsfProductFields.php`
-- `YOUR_ADMIN/includes/extra_datafiles/gpsf_admin_filenames.php`
-- `YOUR_ADMIN/includes/functions/extra_functions/gpsf_admin_bootstrap.php`
-- `YOUR_ADMIN/includes/functions/extra_functions/gpsf_admin_functions.php`
-- `YOUR_ADMIN/includes/functions/extra_functions/zen_cfg_read_only.php`
-- `YOUR_ADMIN/includes/init_includes/init_gpsf_admin.php`
-- `YOUR_ADMIN/includes/javascript/configuration_gpsf.php`
-- `YOUR_ADMIN/includes/languages/english/extra_definitions/gpsf_admin_extra_definitions.php`
-- `YOUR_ADMIN/includes/languages/english/gpsf_admin.php`
-- `extras/copy_google_search_configuration.php`
-- `feed/google/index.html`
-- `feed/index.html`
-- `gpsf_main_controller.php`
-- `includes/classes/gpsf/gpsfBase.php`
-- `includes/classes/gpsfFeedGenerator.php`
-- `includes/functions/extra_functions/gpsf_country_of_origin.php`
-- `includes/functions/extra_functions/gpsf_product_type.php`
-- `includes/languages/english/gpsf_main_controller.php`
-- `includes/modules/pages/product_info/jscript_gpsf_country_of_origin.php`
-- `YOUR_ADMIN/images/gpsf-pro-webs.webp`
-
-Remove generated XML, TXT, gzip, lock and hidden status files belonging to this feed from the configured output directory. Then run docs/gpsf/uninstall.sql using Tools > Install SQL Patches. When running SQL directly, apply your table prefix first. Sign back in and confirm both menu entries and the settings are gone. Product columns and their data are intentionally retained.
+Stop scheduled generation and back up the settings. Uninstall in Plugin Manager. This removes the feeder settings and menu entries. Product columns, translations and generated files remain. Remove the legacy rewrite when no longer needed. Delete only files you have identified as obsolete.
 
 ## Version history
+
+### PRO-Webs Merchant Feed Builder v1.0.25, 2026-12-24
+
+Moves the feeder to Plugin Manager, adds persistent language packs and prevents duplicate custom field assignments. Existing HTTP jobs need the one-time routing step above. Generated feed URLs do not change.
 
 ### PRO-Webs Merchant Feed Builder v1.0.24, 2026-12-23
 
@@ -427,6 +430,6 @@ For free support and bug reports, use the [support thread](https://www.zen-cart.
 
 - Original Google Merchant Center Feeder by Numinix
 - Red Headed Stepchild of Zen Cart® Google Product Search Feeder II update by lat9, with contributions from torvista, proseLA and other community members
-- Reimagined Releases v1.0.0-v1.0.24 developed by [PRO-Webs, Inc.](https://PRO-Webs.net), Melanie Prough
+- Reimagined Releases v1.0.0-v1.0.25 developed by [PRO-Webs, Inc.](https://PRO-Webs.net), Melanie Prough
 
 Zen Cart&reg; is a registered trademark of Zen Ventures, LLC. Google and Google Merchant Center are trademarks of Google LLC.
