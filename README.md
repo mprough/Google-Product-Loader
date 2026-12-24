@@ -415,7 +415,8 @@ For free support and bug reports, use the [support thread](https://www.zen-cart.
 
 ## Credits
 
-- Original Google Merchant Center Feeder by Numinix
+- Andrew Berezin (a_berezin) wrote the [original Google Froogle Feeder script](https://www.zen-cart.com/threads/63416).
+- Numinix Technology continued development with Google Base Feeder and Google Merchant Center Feeder.
 - Red Headed Stepchild of Zen Cart® Google Product Search Feeder II update by lat9, with contributions from torvista, proseLA and other community members
 - Reimagined Releases v1.0.0-v1.0.25 developed by [PRO-Webs, Inc.](https://PRO-Webs.net), Melanie Prough
 
